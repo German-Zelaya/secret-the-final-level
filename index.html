@@ -18,12 +18,33 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Special+Elite&family=Share+Tech+Mono&display=swap" />
 <script>
-// Detectar el regreso antes de mostrar la pantalla inicial.
-try {
-  if (localStorage.getItem('secret_the_final_level_mision_completada_v1') === 'si') {
-    document.documentElement.classList.add('mision-desbloqueada');
+// Sólo guarda el estado de esta misión, sin datos personales.
+(function () {
+  const clave = 'secret_the_final_level_mision_completada_v1';
+  const ruta = new URL('./', location.href).pathname;
+  const cookie = clave + '=si';
+  function guardar() {
+    for (const tipo of ['localStorage', 'sessionStorage']) {
+      try { window[tipo].setItem(clave, 'si'); } catch (e) {}
+    }
+    try {
+      document.cookie = cookie + '; Max-Age=31536000; Path=' + ruta + '; SameSite=Lax' +
+        (location.protocol === 'https:' ? '; Secure' : '');
+    } catch (e) {}
   }
-} catch (e) { /* El juego sigue disponible si el almacenamiento está bloqueado. */ }
+  function completada() {
+    for (const tipo of ['localStorage', 'sessionStorage']) {
+      try { if (window[tipo].getItem(clave) === 'si') return true; } catch (e) {}
+    }
+    try { return document.cookie.split(';').some(c => c.trim() === cookie); } catch (e) { return false; }
+  }
+  window.secretProgreso = { guardar, completada };
+})();
+// Detectar el regreso antes de mostrar la pantalla inicial.
+if (window.secretProgreso.completada()) {
+  window.secretProgreso.guardar(); // Restaurar cualquier respaldo que se haya perdido.
+  document.documentElement.classList.add('mision-desbloqueada');
+}
 </script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -835,7 +856,7 @@ try {
         <h2 id="regresoTitulo">MISIÓN COMPLETADA</h2>
         <p class="regresoTexto">Soldado, tu misión ya ha sido cumplida. El secreto permanece desbloqueado.</p>
         <div class="regresoAcciones">
-          <a id="regresoVer" href="invitacion.html">VER INVITACIÓN</a>
+          <a id="regresoVer" href="invitacion.html#secreto-desbloqueado">VER INVITACIÓN</a>
           <button id="regresoJugar" type="button">VOLVER A JUGAR</button>
         </div>
         <p class="regresoEstado">ESTADO DE LA MISIÓN: COMPLETADA</p>
@@ -927,7 +948,7 @@ try {
     </div>
     <div id="finalInvitacion" hidden tabindex="-1">
       <p id="finalCargando" role="status">ABRIENDO EL SECRETO…</p>
-      <a id="finalAbrir" class="finalBoton" href="invitacion.html" hidden>CONTINUAR</a>
+      <a id="finalAbrir" class="finalBoton" href="invitacion.html#secreto-desbloqueado" hidden>CONTINUAR</a>
     </div>
   </section>
 
@@ -952,7 +973,6 @@ try {
 <script>
 (function () {
   'use strict';
-  const claveMision = 'secret_the_final_level_mision_completada_v1';
   const regreso = document.getElementById('regresoMision');
   let experienciaIniciada = false;
 
@@ -971,6 +991,12 @@ try {
   } else {
     iniciarExperiencia();
   }
+
+  window.addEventListener('pageshow', (evento) => {
+    if (evento.persisted && experienciaIniciada && window.secretProgreso.completada()) {
+      location.reload();
+    }
+  });
 
   function iniciarJuegoOriginal() {
   var canvas = document.getElementById('canvas');
@@ -1327,6 +1353,8 @@ function registrarEliminacion(x, y) {
         pendientes.push({ mensaje, x, y });
     }
     if (eliminacionesMision === 5) {
+        // Guardar antes del vídeo y de cualquier cambio de orientación o página.
+        window.secretProgreso.guardar();
         misionActiva = false;
         if (interfazLista) programarFinal();
     }
@@ -1546,7 +1574,7 @@ async function revelarInvitacion() {
     finalRevelado = true;
     // Sólo una misión realmente completada habilita el acceso futuro.
     if (eliminacionesMision === 5) {
-        try { localStorage.setItem(claveMision, 'si'); } catch (e) { /* No impedir la invitación. */ }
+        window.secretProgreso.guardar();
     }
     finalCiclo++;
     limpiarEsperaVideo();

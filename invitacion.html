@@ -54,6 +54,34 @@ a{color:inherit}
 #modalMusica #mmEstado:empty {display:none;}
 @media (max-height:500px) and (orientation:landscape) {#modalMusica .mm-contenido {padding:12px 18px;}#modalMusica .mm-icono {display:none;}#modalMusica h2{font-size:25px;margin:7px 0;}#modalMusica p{font-size:13px;margin-bottom:7px;}#modalMusica .mm-acciones{grid-template-columns:1fr 1fr;margin-top:10px;}#modalMusica button{min-height:38px;}#modalMusica .mm-nota{margin-top:8px;}}
 </style>
+<script>
+// Sólo guarda el estado de esta misión, sin datos personales.
+(function () {
+  const clave = 'secret_the_final_level_mision_completada_v1';
+  const ruta = new URL('./', location.href).pathname;
+  const cookie = clave + '=si';
+  function guardar() {
+    for (const tipo of ['localStorage', 'sessionStorage']) {
+      try { window[tipo].setItem(clave, 'si'); } catch (e) {}
+    }
+    try {
+      document.cookie = cookie + '; Max-Age=31536000; Path=' + ruta + '; SameSite=Lax' +
+        (location.protocol === 'https:' ? '; Secure' : '');
+    } catch (e) {}
+  }
+  function completada() {
+    for (const tipo of ['localStorage', 'sessionStorage']) {
+      try { if (window[tipo].getItem(clave) === 'si') return true; } catch (e) {}
+    }
+    try { return document.cookie.split(';').some(c => c.trim() === cookie); } catch (e) { return false; }
+  }
+  window.secretProgreso = { guardar, completada };
+})();
+// Confirmar el desbloqueo al llegar a la invitación desde la misión.
+if (location.hash === '#secreto-desbloqueado' || window.secretProgreso.completada()) {
+  window.secretProgreso.guardar();
+}
+</script>
 </head>
 <body>
 
