@@ -1,0 +1,2114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>SECRET - THE FINAL LEVEL</title>
+<meta name="description" content="Una última misión. Cinco objetivos. Un secreto por descubrir. ¿Aceptas el desafío?" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="SECRET: THE FINAL LEVEL" />
+<meta property="og:description" content="Una última misión. Cinco objetivos. Un secreto por descubrir. ¿Aceptas el desafío?" />
+<meta property="og:image" content="preview.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="SECRET: THE FINAL LEVEL — Expediente clasificado" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Special+Elite&family=Share+Tech+Mono&display=swap" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: #000; color: #cfcfcf;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-user-select: none; user-select: none; touch-action: none;
+  }
+  #wrap { display: flex; flex-direction: column; height: 100%; width: 100%; background: #000; }
+  #wrap:fullscreen { width: 100%; height: 100%; }
+  #wrap:-webkit-full-screen { width: 100%; height: 100%; }
+  #screen { flex: 1; position: relative; min-height: 0; background: #000; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    object-fit: contain; image-rendering: pixelated; outline: none;
+    background: #000;
+  }
+
+  .doom-title-font { font-family: Impact, Haettenschweiler, 'Arial Black', 'Segoe UI', sans-serif; }
+
+  /* =====================================================================
+     PANTALLA DE INICIO · atmósfera de terror e intriga
+     Solo estética. Los IDs y clases que usa el script no cambian.
+     ===================================================================== */
+  #boot {
+    --sangre: #8f0a06;
+    --sangre-viva: #d3190c;
+    --brasa: #ff5a1a;
+    --oro: #ffc46b;
+    --hueso: #e8dcc6;
+    --f-titulo: 'Anton', Impact, Haettenschweiler, 'Arial Black', sans-serif;
+    --f-maquina: 'Special Elite', 'Courier New', Courier, monospace;
+    --f-terminal: 'Share Tech Mono', ui-monospace, Menlo, Consolas, monospace;
+
+    position: absolute; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background:
+      radial-gradient(ellipse 60% 42% at 50% 16%, rgba(160,12,6,.42), rgba(0,0,0,0) 72%),
+      radial-gradient(ellipse 85% 38% at 50% 110%, rgba(255,72,10,.20), rgba(0,0,0,0) 70%),
+      radial-gradient(circle at 8% 55%, rgba(80,0,0,.30), rgba(0,0,0,0) 32%),
+      radial-gradient(circle at 92% 45%, rgba(80,0,0,.26), rgba(0,0,0,0) 32%),
+      linear-gradient(180deg, #0e0202 0%, #060101 48%, #000 100%);
+    color: var(--hueso);
+    text-align: center; padding: clamp(36px, 7vh, 72px) 20px 30px; overflow: hidden;
+    isolation: isolate;
+  }
+  /* Grano de película que tiembla. */
+  #boot::before {
+    content: ''; position: fixed; inset: -40%; pointer-events: none; z-index: -1;
+    background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: .075; animation: grano .8s steps(4) infinite;
+  }
+  /* Líneas de monitor, viñeta y una luz que falla de vez en cuando. */
+  #boot::after {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+    background:
+      repeating-linear-gradient(180deg, rgba(0,0,0,.30) 0 1px, rgba(0,0,0,0) 1px 3px),
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 36%, rgba(0,0,0,.82) 100%);
+    animation: falloLuz 7s infinite;
+  }
+  #boot.hidden { display: none; }
+  #boot { overflow-y: auto; touch-action: pan-y; justify-content: safe center; }
+  #boot > * { flex-shrink: 0; }
+
+  /* ---- capas decorativas: sangre, gotas, niebla, brasas -------------- */
+  .decorTerror {
+    --altoSangre: clamp(22px, 6.7vw, 100px);
+    position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  }
+  .decorTerror .sangreSuperior {
+    position: absolute; top: 0; left: 0; display: block;
+    width: 100%; height: var(--altoSangre);
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,.75));
+  }
+  .decorTerror .gota {
+    position: absolute; width: 5px; height: 8px;
+    border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+    background: radial-gradient(circle at 35% 35%, #d3291c, #5c0503 72%);
+    opacity: 0; animation: caerGota 9s ease-in infinite;
+  }
+  .decorTerror .niebla {
+    position: absolute; left: -25%; right: -25%; bottom: -10%; height: 48%;
+    background:
+      radial-gradient(ellipse 38% 60% at 28% 72%, rgba(130,18,8,.26), rgba(0,0,0,0) 70%),
+      radial-gradient(ellipse 34% 55% at 72% 80%, rgba(95,10,5,.28), rgba(0,0,0,0) 70%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(255,80,20,.10), rgba(0,0,0,0) 70%);
+    filter: blur(16px);
+    animation: derivaNiebla 16s ease-in-out infinite alternate;
+  }
+  .decorTerror .interferencia {
+    position: absolute; left: 0; right: 0; top: 0; height: 16vh;
+    background: linear-gradient(180deg, rgba(0,0,0,0), rgba(255,60,40,.045) 44%, rgba(255,225,205,.06) 50%, rgba(255,60,40,.045) 56%, rgba(0,0,0,0));
+    animation: barridoVHS 9s linear infinite;
+  }
+  .decorTerror .brasas i {
+    position: absolute; bottom: -10px; left: var(--x);
+    width: var(--s, 3px); height: var(--s, 3px); border-radius: 50%;
+    background: #ffb36b; box-shadow: 0 0 6px 2px rgba(255,90,20,.7);
+    opacity: 0; animation: subirBrasa var(--d, 10s) linear var(--t, 0s) infinite;
+  }
+
+  /* ---- título ---------------------------------------------------------- */
+  #bootTitle {
+    position: relative; z-index: 0;
+    display: flex; flex-direction: column; align-items: center;
+    font-family: var(--f-titulo); font-weight: 400; line-height: .86;
+    text-transform: uppercase; color: var(--hueso);
+  }
+  /* Radar que rastrea la señal detrás del título. */
+  #bootTitle::before, #bootTitle::after {
+    content: ''; position: absolute; left: 50%; top: 42%; z-index: -1;
+    width: min(440px, 94vw); aspect-ratio: 1; border-radius: 50%;
+    transform: translate(-50%, -50%); pointer-events: none;
+    -webkit-mask: radial-gradient(circle, #000 34%, rgba(0,0,0,0) 70%);
+            mask: radial-gradient(circle, #000 34%, rgba(0,0,0,0) 70%);
+  }
+  #bootTitle::before {
+    background:
+      conic-gradient(from 0deg, rgba(255,40,20,0) 0deg 285deg, rgba(255,55,25,.32) 358deg, rgba(255,55,25,0) 360deg),
+      repeating-radial-gradient(circle at center, rgba(255,70,40,.17) 0 1px, rgba(0,0,0,0) 1.5px 38px);
+    animation: barridoRadar 5.5s linear infinite;
+  }
+  #bootTitle::after {
+    background:
+      linear-gradient(90deg, rgba(0,0,0,0) calc(50% - .5px), rgba(255,70,40,.16) 50%, rgba(0,0,0,0) calc(50% + .5px)),
+      linear-gradient(0deg, rgba(0,0,0,0) calc(50% - .5px), rgba(255,70,40,.16) 50%, rgba(0,0,0,0) calc(50% + .5px));
+  }
+  #bootTitle .tituloDoom {
+    position: relative; display: block; padding: 0 .04em;
+    font-size: clamp(52px, min(15vw, 17vh), 160px); letter-spacing: .03em;
+    background: linear-gradient(180deg, #fff3cf 0%, #ffc067 24%, #ff5a1a 47%, #b3170b 68%, #4a0502 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 3px 0 #2b0301) drop-shadow(0 8px 14px rgba(0,0,0,.85)) drop-shadow(0 0 26px rgba(255,60,10,.32));
+    animation: respirarTitulo 4s ease-in-out infinite;
+  }
+  /* Interferencia: el título se corrompe un instante cada pocos segundos. */
+  #bootTitle .tituloDoom::before, #bootTitle .tituloDoom::after {
+    content: attr(data-text); position: absolute; inset: 0; padding: inherit;
+    background: none; -webkit-text-fill-color: currentColor;
+    pointer-events: none; opacity: 0;
+  }
+  #bootTitle .tituloDoom::before { color: #ff1a0a; animation: glitchA 5.2s steps(1) infinite; }
+  #bootTitle .tituloDoom::after  { color: #ffe2a3; animation: glitchB 5.2s steps(1) infinite; }
+  #bootTitle .tituloSub {
+    display: flex; align-items: center; gap: .7em; margin-top: .4em; padding-left: .48em;
+    font-size: clamp(15px, 3.3vw, 30px); letter-spacing: .48em;
+    color: #d9c7a8; text-shadow: 0 2px 0 #1a0201, 0 0 14px rgba(255,60,20,.35);
+  }
+  #bootTitle .tituloSub::before, #bootTitle .tituloSub::after {
+    content: ''; width: clamp(22px, 7vw, 72px); height: 2px;
+    background: linear-gradient(90deg, rgba(0,0,0,0), var(--sangre-viva));
+  }
+  #bootTitle .tituloSub::after { background: linear-gradient(270deg, rgba(0,0,0,0), var(--sangre-viva)); }
+
+  /* ---- señal interceptada ---------------------------------------------- */
+  #bootSignal {
+    margin-top: 20px; display: inline-flex; align-items: center; gap: 10px;
+    padding: 7px 16px 7px 14px; border: 1px solid rgba(210,30,15,.75); border-radius: 2px;
+    background: rgba(40,3,2,.78);
+    box-shadow: 0 0 18px rgba(200,20,10,.25), inset 0 0 12px rgba(255,40,20,.12);
+    font-family: var(--f-terminal); font-size: 12px; font-weight: 400; letter-spacing: .32em;
+    color: #ff5b45; text-transform: uppercase; text-shadow: 0 0 8px rgba(255,40,20,.6);
+    animation: senalInestable 4.5s steps(1) infinite;
+  }
+  #bootSignal::before {
+    content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%;
+    background: #ff2a14; box-shadow: 0 0 8px 2px rgba(255,30,10,.8);
+    animation: apagado 1.1s steps(1) infinite;
+  }
+  #bootHint {
+    margin-top: 16px; font-family: var(--f-maquina);
+    font-size: clamp(14px, 1.9vw, 18px); letter-spacing: .04em; text-transform: none;
+    color: #c8b796; text-shadow: 0 0 10px rgba(255,60,20,.18);
+  }
+  #bootHint::after { content: '▌'; margin-left: 4px; color: var(--sangre-viva); animation: apagado 1s steps(1) infinite; }
+
+  /* ---- expediente clasificado ------------------------------------------ */
+  #bootLore {
+    position: relative; width: min(92vw, 640px); margin-top: 34px; padding: 18px 22px 16px;
+    font-family: var(--f-maquina); font-size: 14px; line-height: 1.62; text-align: center;
+    color: #dccdb2;
+    background: linear-gradient(180deg, rgba(36,12,8,.84), rgba(12,5,4,.8));
+    border: 1px solid rgba(150,38,22,.55);
+    box-shadow: 0 18px 44px rgba(0,0,0,.55), inset 0 0 30px rgba(120,10,5,.18);
+  }
+  #bootLore::before {
+    content: 'EXPEDIENTE N.º 05 · ACCESO RESTRINGIDO';
+    position: absolute; left: -1px; bottom: 100%; padding: 4px 10px 3px;
+    font-family: var(--f-terminal); font-size: 10px; letter-spacing: .22em; color: #ffc2ae;
+    background: var(--sangre); border: 1px solid rgba(210,40,20,.7); border-bottom: 0;
+  }
+  #bootLore::after {
+    content: 'CONFIDENCIAL'; position: absolute; right: 10px; top: -19px;
+    padding: 3px 8px 2px; border: 2px solid rgba(255,60,40,.7); border-radius: 3px;
+    font-family: var(--f-titulo); font-size: 13px; letter-spacing: .2em; color: rgba(255,70,45,.85);
+    background: rgba(12,2,2,.75); transform: rotate(6deg);
+  }
+  #bootLore em {
+    font-style: normal; color: #ffe0b0; padding: 0 3px;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(200,20,10,.6) 55%, rgba(200,20,10,.6) 92%, rgba(0,0,0,0) 92%);
+    text-shadow: none;
+  }
+
+  /* ---- protocolo ------------------------------------------------------- */
+  #bootGuide {
+    position: relative; width: min(92vw, 640px); margin-top: 22px; padding: 18px 18px 16px;
+    border: 1px solid rgba(130,32,20,.5); border-radius: 0;
+    background: linear-gradient(180deg, rgba(16,5,4,.92), rgba(6,2,2,.9));
+    color: var(--hueso); text-align: left;
+    box-shadow: 0 20px 50px rgba(0,0,0,.6), inset 0 0 40px rgba(110,10,5,.14);
+  }
+  /* Esquinas tipo visor. */
+  #bootGuide::before {
+    content: ''; position: absolute; inset: -3px; pointer-events: none; opacity: .9;
+    background:
+      linear-gradient(var(--brasa), var(--brasa)) left top / 18px 2px,
+      linear-gradient(var(--brasa), var(--brasa)) left top / 2px 18px,
+      linear-gradient(var(--brasa), var(--brasa)) right top / 18px 2px,
+      linear-gradient(var(--brasa), var(--brasa)) right top / 2px 18px,
+      linear-gradient(var(--brasa), var(--brasa)) left bottom / 18px 2px,
+      linear-gradient(var(--brasa), var(--brasa)) left bottom / 2px 18px,
+      linear-gradient(var(--brasa), var(--brasa)) right bottom / 18px 2px,
+      linear-gradient(var(--brasa), var(--brasa)) right bottom / 2px 18px;
+    background-repeat: no-repeat;
+  }
+  #bootGuideTitle {
+    font-family: var(--f-terminal); font-size: 13px; font-weight: 400; letter-spacing: .34em;
+    color: #ff6a45; margin-bottom: 14px; text-align: center; text-transform: uppercase;
+    text-shadow: 0 0 10px rgba(255,50,20,.5);
+  }
+  #bootGuideTitle::before { content: '◢  '; }
+  #bootGuideTitle::after  { content: '  ◣'; }
+  .guiaControles { display: grid; grid-template-columns: 1fr; gap: 8px; counter-reset: protocolo; }
+  .guiaControles[hidden] { display: none !important; }
+  @media (min-width: 640px) { .guiaControles { grid-template-columns: 1fr 1fr; } }
+  #selectorGuia { display: flex; gap: 6px; margin: 0 0 12px; }
+  #selectorGuia button {
+    flex: 1; padding: 8px 6px; border: 1px solid #63251b; border-radius: 0;
+    background: #110604; color: #bba38e; cursor: pointer; touch-action: manipulation;
+    font-family: var(--f-terminal); font-size: 12px; letter-spacing: .12em;
+  }
+  #selectorGuia button[aria-pressed="true"] {
+    border-color: #ed4c2f; color: #ffe1bd; background: linear-gradient(90deg,#54100a,#2c0705);
+    box-shadow: inset 0 -2px #ed4c2f, 0 0 10px #8f0a0638;
+  }
+  #selectorGuia button:focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+  #bootGuidePC kbd {
+    font-family: var(--f-terminal); font-size: .95em; font-weight: 400;
+    color: #ffd29a; background: #2b100b; padding: 1px 5px;
+    border: 1px solid #81422b; border-bottom-width: 2px; border-radius: 2px; white-space: nowrap;
+  }
+  .bootGuideItem {
+    counter-increment: protocolo; position: relative;
+    font-size: 13px; line-height: 1.45; color: #ddd0bb;
+    padding: 9px 10px 9px 40px;
+    background: linear-gradient(90deg, rgba(90,10,6,.3), rgba(30,6,4,.12));
+    border: 0; border-left: 2px solid var(--sangre-viva); border-radius: 0; box-shadow: none;
+  }
+  .bootGuideItem::before {
+    content: counter(protocolo, decimal-leading-zero);
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    font-family: var(--f-terminal); font-size: 12px; color: rgba(255,90,60,.75);
+  }
+  .bootGuideItem b { color: var(--oro); text-shadow: 0 0 8px rgba(255,170,60,.18); }
+  #bootObjective {
+    margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(170,40,25,.5);
+    font-size: 13px; line-height: 1.55; color: #cdbfa6; text-align: center;
+  }
+  #bootObjective strong {
+    display: inline-block; margin-bottom: 5px;
+    font-family: var(--f-titulo); font-weight: 400; font-size: 17px; letter-spacing: .1em;
+    color: #ff4b30; text-transform: uppercase; text-shadow: 0 0 12px rgba(255,40,20,.45);
+    animation: parpadeoTexto 6s infinite;
+  }
+
+  /* Consejos previos: el giro se intenta al iniciar; el brillo es manual. */
+  #bootConsejos { display: none; margin-bottom: 14px; padding: 10px 12px;
+    border: 1px solid rgba(170,40,25,.65); border-left: 3px solid var(--sangre-viva); border-radius: 0;
+    background: repeating-linear-gradient(135deg, rgba(130,18,8,.045) 0 5px, transparent 5px 10px),
+                linear-gradient(90deg, rgba(65,8,5,.8), rgba(15,3,2,.85));
+    box-shadow: inset 0 0 18px rgba(120,10,5,.18); }
+  #wrap.modo-tactil #bootConsejos { display: grid; gap: 7px; }
+  .bootConsejo { display: flex; align-items: center; gap: 10px; color: #ddd0bb;
+    font-size: 12px; line-height: 1.38; }
+  .bootConsejo svg { width: 25px; height: 25px; flex: 0 0 25px; color: #ff6949; }
+  .bootConsejo b { display: block; margin-bottom: 3px; color: #ff7958;
+    font-family: var(--f-terminal); font-weight: 400; letter-spacing: .10em; }
+  .bootConsejo strong { color: var(--oro); }
+  .bootColor { display: inline-block; padding: 0 5px; border: 1px solid; border-radius: 2px;
+    font-family: var(--f-terminal); font-size: .88em; line-height: 1.35; white-space: nowrap; color: #f3e4d3; }
+  .bootColor.rojo { background: #8b1e1e; border-color: #db635b; }
+  .bootColor.negro { background: #282828; border-color: #777; }
+
+  /* ---- botón: late como un corazón ------------------------------------- */
+  #bootBtn {
+    position: relative; margin-top: 28px; padding: 17px 44px; cursor: pointer;
+    border: 1px solid #ff5a3a; border-radius: 3px;
+    background: radial-gradient(ellipse at 50% 0%, #e2301c 0%, #9b120a 55%, #4a0503 100%);
+    color: #fff1dc; font-family: var(--f-titulo); font-size: 20px; font-weight: 400;
+    letter-spacing: .18em; text-transform: uppercase;
+    text-shadow: 0 2px 0 #3a0302, 0 0 12px rgba(255,120,60,.6);
+    box-shadow: 0 0 0 4px rgba(0,0,0,.65), 0 0 0 5px rgba(200,30,15,.55), 0 0 26px rgba(220,30,10,.4),
+                inset 0 1px 0 rgba(255,200,150,.35), inset 0 -10px 18px rgba(0,0,0,.45);
+    animation: latido 1.6s ease-in-out infinite;
+    transition: transform .15s ease, filter .15s ease;
+  }
+  #bootBtn:not([disabled]):hover { transform: scale(1.04); filter: brightness(1.12); }
+  #bootBtn:not([disabled]):active { transform: scale(.97); }
+  #bootBtn:focus-visible { outline: 2px solid var(--oro); outline-offset: 6px; }
+  #bootBtn[disabled] {
+    cursor: wait; color: #8d7d74; border-color: #4a2018;
+    background: linear-gradient(180deg, #2a1312 0%, #160808 100%);
+    text-shadow: none;
+    box-shadow: 0 0 0 4px rgba(0,0,0,.65), 0 0 0 5px rgba(90,20,12,.5);
+    animation: parpadeoCarga 2.2s steps(1) infinite;
+  }
+
+  /* Visible log. The whole point is that a failure is legible without a
+     desktop console — on a phone there is nowhere else for this to go. */
+  #log {
+    margin-top: 18px; width: 100%; max-width: 560px; height: 34vh; overflow: auto;
+    background: rgba(6,2,2,.92); border: 1px solid #3a120d; border-radius: 0; padding: 8px 10px;
+    font-family: var(--f-terminal); font-size: 10.5px; line-height: 1.45;
+    color: #c7926a; text-align: left; white-space: pre-wrap; word-break: break-word;
+    box-shadow: inset 0 0 20px rgba(120,10,5,.2);
+  }
+  #log .e { color: #ff6b5b; }
+  #log .i { color: #e8b36a; }
+
+  @media (max-width: 600px) {
+    #bootGuide { width: min(94vw, 560px); padding: 14px 12px; }
+    .bootGuideItem, #bootObjective, #bootLore { font-size: 12.5px; }
+    #bootLore { padding: 16px 14px 14px; }
+    #bootLore::before { content: 'EXPEDIENTE N.º 05'; }
+    #bootLore::after { font-size: 11px; right: 8px; }
+    #bootGuideTitle { font-size: 11px; letter-spacing: .22em; }
+    #bootSignal { font-size: 10px; letter-spacing: .24em; }
+    #bootBtn { padding: 15px 30px; font-size: 18px; }
+  }
+
+  /* ---- animaciones ----------------------------------------------------- */
+  @keyframes grano { 0% { transform: translate(0,0); } 25% { transform: translate(-3%,2%); } 50% { transform: translate(2%,-3%); } 75% { transform: translate(-2%,-1%); } 100% { transform: translate(1%,3%); } }
+  @keyframes falloLuz {
+    0%, 40%, 100% { opacity: 1; }
+    41% { opacity: .5; } 42% { opacity: 1; } 43.5% { opacity: .65; } 44.5% { opacity: 1; }
+    85% { opacity: 1; } 85.6% { opacity: .55; } 86.2% { opacity: 1; }
+  }
+  @keyframes caerGota {
+    0% { transform: translateY(0) scaleY(.3); opacity: 0; }
+    10% { transform: translateY(0) scaleY(1); opacity: .95; }
+    26% { transform: translateY(5px) scaleY(1.15); opacity: .95; }
+    70% { opacity: .8; }
+    100% { transform: translateY(105vh) scaleY(1.7); opacity: 0; }
+  }
+  @keyframes derivaNiebla { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+  @keyframes barridoVHS { from { transform: translateY(-20vh); } to { transform: translateY(115vh); } }
+  @keyframes subirBrasa {
+    0% { transform: translate(0,0); opacity: 0; }
+    10% { opacity: .9; }
+    50% { transform: translate(var(--dx, 20px), -50vh); }
+    85% { opacity: .45; }
+    100% { transform: translate(calc(var(--dx, 20px) * -1), -105vh); opacity: 0; }
+  }
+  @keyframes barridoRadar { from { transform: translate(-50%,-50%) rotate(0deg); } to { transform: translate(-50%,-50%) rotate(360deg); } }
+  @keyframes respirarTitulo {
+    0%, 100% { filter: drop-shadow(0 3px 0 #2b0301) drop-shadow(0 8px 14px rgba(0,0,0,.85)) drop-shadow(0 0 22px rgba(255,60,10,.25)); }
+    50% { filter: drop-shadow(0 3px 0 #2b0301) drop-shadow(0 8px 14px rgba(0,0,0,.85)) drop-shadow(0 0 40px rgba(255,60,10,.5)); }
+  }
+  @keyframes glitchA {
+    0%, 87%, 100% { opacity: 0; transform: none; clip-path: inset(0 0 0 0); }
+    88% { opacity: .9; transform: translate(-7px, 2px); clip-path: inset(16% 0 58% 0); }
+    89.5% { opacity: .9; transform: translate(6px, -1px); clip-path: inset(62% 0 10% 0); }
+    91% { opacity: .75; transform: translate(-3px, 0); clip-path: inset(38% 0 40% 0); }
+    92% { opacity: 0; }
+  }
+  @keyframes glitchB {
+    0%, 87.5%, 100% { opacity: 0; transform: none; clip-path: inset(0 0 0 0); }
+    88.5% { opacity: .55; transform: translate(5px, -2px); clip-path: inset(70% 0 4% 0); }
+    90% { opacity: .55; transform: translate(-6px, 1px); clip-path: inset(8% 0 72% 0); }
+    91.5% { opacity: 0; }
+  }
+  @keyframes senalInestable {
+    0%, 93%, 100% { transform: none; opacity: 1; }
+    94% { transform: translateX(3px) skewX(-10deg); opacity: .55; }
+    95.5% { transform: translateX(-2px); opacity: 1; }
+    96.5% { opacity: .35; }
+    97.5% { opacity: 1; }
+  }
+  @keyframes apagado { 50% { opacity: .12; } }
+  @keyframes parpadeoTexto { 0%, 70%, 100% { opacity: 1; } 71% { opacity: .4; } 72% { opacity: 1; } 73% { opacity: .55; } 74% { opacity: 1; } }
+  @keyframes latido {
+    0%, 30%, 100% { box-shadow: 0 0 0 4px rgba(0,0,0,.65), 0 0 0 5px rgba(200,30,15,.55), 0 0 22px rgba(220,30,10,.35), inset 0 1px 0 rgba(255,200,150,.35), inset 0 -10px 18px rgba(0,0,0,.45); }
+    10% { box-shadow: 0 0 0 4px rgba(0,0,0,.65), 0 0 0 6px rgba(255,50,25,.85), 0 0 46px rgba(255,40,10,.7), inset 0 1px 0 rgba(255,200,150,.45), inset 0 -10px 18px rgba(0,0,0,.35); }
+    20% { box-shadow: 0 0 0 4px rgba(0,0,0,.65), 0 0 0 5px rgba(200,30,15,.6), 0 0 28px rgba(220,30,10,.45), inset 0 1px 0 rgba(255,200,150,.35), inset 0 -10px 18px rgba(0,0,0,.45); }
+    25% { box-shadow: 0 0 0 4px rgba(0,0,0,.65), 0 0 0 6px rgba(255,50,25,.75), 0 0 38px rgba(255,40,10,.6), inset 0 1px 0 rgba(255,200,150,.4), inset 0 -10px 18px rgba(0,0,0,.4); }
+  }
+  @keyframes parpadeoCarga { 0%, 100% { opacity: 1; } 47% { opacity: .55; } 50% { opacity: 1; } 78% { opacity: .7; } 80% { opacity: 1; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    #boot::before, #boot::after, #bootTitle::before, #bootTitle .tituloDoom,
+    #bootTitle .tituloDoom::before, #bootTitle .tituloDoom::after,
+    #bootSignal, #bootSignal::before, #bootHint::after, #bootObjective strong, #bootBtn {
+      animation: none !important;
+    }
+    .decorTerror .brasas, .decorTerror .gota, .decorTerror .interferencia { display: none; }
+  }
+
+  #pad { flex: 0 0 auto; padding: 8px 10px 14px; background: #0a0a0a; }
+  #pad.hidden { display: none; }
+  .row { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+  .btn {
+    border: 0; border-radius: 10px; background: #1c1c1c; color: #d8d8d8;
+    font-size: 15px; font-weight: 600; height: 50px; min-width: 52px;
+    display: flex; align-items: center; justify-content: center; flex: 1;
+  }
+  .btn:active, .btn.on { background: #b81b1b; color: #fff; }
+  .btn.wide { flex: 1.6; }
+  .btn.small { font-size: 11px; letter-spacing: 0.05em; }
+  #bootBtn:not(:disabled) ~ #log {
+    display: none;
+}
+
+#boot.preparando #log {
+    display: none;
+}
+
+#boot.preparando #bootBtn {
+    animation: pulso 1s infinite alternate;
+}
+
+@keyframes pulso {
+    from {
+        opacity: 0.5;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Interfaz de la misión: dentro del mismo contenedor que el canvas. */
+#transmision {
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 7px 11px;
+    background: rgba(0, 0, 0, .76);
+    border: 1px solid #a51d1d;
+    color: #ff5850;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    z-index: 10;
+    pointer-events: none;
+}
+#transmision.activa { display: block; }
+#transmision.completa { color: #ffd369; border-color: #a78435; }
+#textosFlotantes {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 11;
+}
+.texto-enemigo {
+    position: absolute;
+    width: max-content;
+    max-width: min(330px, 82%);
+    font-size: clamp(15px, 2.4vmin, 25px);
+    font-weight: 900;
+    line-height: 1.2;
+    text-align: center;
+    color: #ffd369;
+    text-shadow: 2px 2px 2px #000, -2px -2px 2px #000,
+                 0 0 10px #ff9d00, 0 0 18px #fa5800;
+    animation: brotarMensaje 3.2s ease-out forwards;
+}
+@keyframes brotarMensaje {
+    0%   { opacity: 0; transform: translate(-50%, 0) scale(.65); }
+    12%  { opacity: 1; transform: translate(-50%, -35%) scale(1); }
+    75%  { opacity: 1; transform: translate(-50%, calc(-50% - 28px)); }
+    100% { opacity: 0; transform: translate(-50%, calc(-50% - 54px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .texto-enemigo { animation: none; transform: translate(-50%, -50%); }
+}
+@media (max-width: 600px) {
+    #transmision { top: 6px; left: 6px; padding: 5px 8px; font-size: 11px; }
+    .btn { min-width: 0; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    #pad { padding: 3px 8px 5px; }
+    #pad .row { margin-top: 4px; gap: 5px; }
+    #pad .btn { height: 32px; font-size: 11px; }
+}
+/* HUD de navegación: visible, independiente de la cámara y de los mandos. */
+#guiaMision {
+    display: none; position: absolute; top: 10px; left: max(135px, calc((100% - 520px) / 2));
+    width: min(520px, calc(100% - 145px)); z-index: 12;
+    padding: 10px 13px; background: linear-gradient(110deg, rgba(36,15,5,.97), rgba(7,5,4,.94));
+    border: 1px solid #e4a332; border-left: 4px solid #ffdc00;
+    box-shadow: 0 4px 18px #000b, inset 0 0 16px #b2681018;
+    color: #fff4db; gap: 11px; align-items: center; pointer-events: none;
+    font-size: clamp(14px, 1.7vmin, 18px); line-height: 1.28;
+}
+#guiaMision.activa { display: flex; }
+#guiaMision.nueva { border-color: #ffe065; box-shadow: 0 0 18px #ffc02988, 0 4px 18px #000b; animation: avisoGuia 4s ease-out both; }
+@keyframes avisoGuia { 0% { transform: translateY(-6px); } 12%, 100% { transform: translateY(0); } }
+#flechaGuia { flex: 0 0 42px; height: 42px; display: grid; place-items: center;
+    border: 1px solid #ad792b; background: #3c240d; font-size: 30px;
+    font-weight: 900; color: #ffdc00; text-shadow: 0 0 8px #bd781d; }
+#contenidoGuia { flex: 1; min-width: 0; }
+#cabeceraGuia { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 7px; margin-bottom: 4px; }
+#guiaEtiqueta { color: #ffce68; font-family: 'Share Tech Mono', Consolas, monospace; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+#etapaGuia { color: #d8b67a; font-family: 'Share Tech Mono', Consolas, monospace; font-size: 11px; }
+#avisoGuia { display: none; color: #1e1000; background: #ffdc00; padding: 2px 5px; font-size: 10px; font-weight: 900; letter-spacing: .5px; }
+#guiaMision.nueva #avisoGuia { display: inline-block; }
+#pistaGuia { display: block; font-weight: 800; text-shadow: 0 1px 2px #000; }
+#guiaMision small { display: block; color: #e6d5b8; font-size: 12px; margin-top: 4px; }
+.texto-enemigo { max-width: min(330px, 78%); }
+@media (max-width: 600px), (max-height: 550px) {
+    #guiaMision { top: 6px; left: auto; right: 6px; width: min(470px, calc(100% - 103px)); padding: 6px 8px; gap: 7px; font-size: 13px; }
+    #flechaGuia { flex-basis: 30px; height: 30px; font-size: 22px; }
+    #guiaEtiqueta, #etapaGuia { font-size: 10px; letter-spacing: .4px; }
+    #guiaMision small { font-size: 11px; margin-top: 3px; }
+    #avisoGuia { font-size: 9px; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+    #guiaMision { top: 38px; right: 8px; width: calc(100% - 16px); }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+    #guiaMision { font-size: 12px; padding: 5px 7px; }
+    #guiaMision small { font-size: 10px; }
+    #cabeceraGuia { margin-bottom: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { #guiaMision.nueva { animation: none; } }
+
+/* Controles virtuales tipo mando: no se superponen a las pistas. */
+#pad { flex: 0 0 auto; padding: 8px 12px; background: #0a0a0a; }
+#pad.hidden { display: none; }
+#controlesPc { display: flex; align-items: center; justify-content: center; gap: 12px; }
+#controlesPc span { color: #b5b5b5; font-size: 12px; text-align: center; }
+#fullscreenBtn { flex: none; min-width: 44px; height: 38px; font-size: 20px; padding: 0 9px; }
+#mandoVirtual { display: none; }
+#wrap.modo-tactil #controlesPc span { display: none; }
+#wrap.modo-tactil #pad { padding: 6px max(14px, env(safe-area-inset-right)) max(9px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+#wrap.modo-tactil #mandoVirtual { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#wrap.modo-tactil #controlesPc { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); }
+#wrap.modo-tactil #pad { position: relative; }
+#joystickArea { display: grid; justify-items: center; gap: 5px; }
+#joystick { width: clamp(100px, 29vw, 146px); aspect-ratio: 1; position: relative; border-radius: 50%; background: radial-gradient(circle,#242424 0%,#131313 75%); border: 2px solid #595959; box-shadow: inset 0 0 15px #000; touch-action: none; cursor: grab; }
+#joystick.activo { border-color: #b68d4b; }
+#joystick .marca { position: absolute; color: #a4a4a4; font-size: 13px; pointer-events: none; line-height: 1; }
+#joystick .arriba { top: 8%; left: 50%; transform: translateX(-50%); }
+#joystick .abajo { bottom: 8%; left: 50%; transform: translateX(-50%); }
+#joystick .izquierda { left: 8%; top: 50%; transform: translateY(-50%); }
+#joystick .derecha { right: 8%; top: 50%; transform: translateY(-50%); }
+#palanca { position: absolute; width: 44%; height: 44%; border-radius: 50%; left: 50%; top: 50%; transform: translate(-50%,-50%); background: radial-gradient(circle at 36% 27%, #777, #343434 70%); border: 2px solid #8d8d8d; box-shadow: 0 3px 8px #0009; pointer-events: none; }
+#joystickArea .leyenda { color: #a3a3a3; font-size: 10px; font-weight: 700; letter-spacing: .8px; }
+#accionesMando { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#accionesMando .btn { flex: none; padding: 0; border-radius: 50%; min-width: 0; width: clamp(57px, 17vw, 82px); height: auto; aspect-ratio: 1; font-size: clamp(10px, 2.6vw, 13px); border: 2px solid #6a6a6a; background: #282828; box-shadow: 0 3px 8px #0008; touch-action: none; }
+#accionesMando .disparo { background: #8b1e1e; border-color: #db635b; }
+#accionesMando .btn.on, #accionesMando .btn:active { background: #bd2727; border-color: #ffd1a9; }
+#accionesMando .disparo.on { background: #ed4234; }
+@media (orientation: landscape) and (max-height: 550px) {
+    #wrap.modo-tactil #pad { position: absolute; inset: 0; z-index: 14; background: transparent; pointer-events: none; padding: 0; }
+    #wrap.modo-tactil #pad.hidden { display: none; }
+    #wrap.modo-tactil #mandoVirtual { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(13px, env(safe-area-inset-bottom)); }
+    #wrap.modo-tactil #joystick, #wrap.modo-tactil #accionesMando .btn, #wrap.modo-tactil #fullscreenBtn { pointer-events: auto; }
+    #wrap.modo-tactil #joystick { width: clamp(90px, 31vh, 138px); background: radial-gradient(circle,#242424bb,#131313bb); }
+    #wrap.modo-tactil #accionesMando .btn { width: clamp(55px, 19vh, 77px); background: #282828d9; }
+    #wrap.modo-tactil #accionesMando .disparo { background: #8b1e1ed9; }
+    #wrap.modo-tactil #accionesMando .btn.on { background: #bd2727; }
+    #wrap.modo-tactil #controlesPc { left: 50%; bottom: max(6px, env(safe-area-inset-bottom)); }
+    #wrap.modo-tactil #fullscreenBtn { height: 32px; min-width: 36px; background: #1c1c1cb3; }
+    #wrap.modo-tactil #joystickArea .leyenda { display: none; }
+}
+@media (max-width: 360px) { #wrap.modo-tactil #controlesPc { bottom: 5px; } #wrap.modo-tactil #fullscreenBtn { min-width: 32px; height: 32px; padding: 0 5px; } }
+
+/* Evitar que el canvas interprete el toque como ratón durante la partida móvil. */
+#wrap.modo-tactil #screen:has(#boot.hidden) canvas { pointer-events: none; }
+#joystick, #accionesMando .btn { touch-action: none; user-select: none; -webkit-touch-callout: none; }
+/* Cámara táctil independiente: no usa el ratón de SDL. */
+#zonaCamara { display: none; position: absolute; inset: 0; z-index: 5; touch-action: none; }
+#wrap.modo-tactil #screen:has(#boot.hidden) #zonaCamara { display: block; }
+#ladoDerecho { display: grid; justify-items: center; gap: 7px; }
+#controlCamara { display: none !important; }
+#controlCamara span { pointer-events: none; font-size: 18px; font-weight: 900; }
+#controlCamara .nombreCamara { font-size: 10px; letter-spacing: .6px; }
+#controlCamara.activo { border-color: #ffc970; background: #573418df; }
+#ladoDerecho .btn { touch-action: none; }
+@media (orientation: landscape) and (max-height: 550px) {
+    #wrap.modo-tactil #ladoDerecho { gap: 5px; }
+}
+@media (max-width: 360px) { #ladoDerecho { gap: 4px; } }
+
+/* Mira de la misión: centro de la vista 3D, sin capturar toques. */
+#mira {
+    position: absolute; display: none; z-index: 9;
+    width: 16px; height: 16px; transform: translate(-50%, -50%);
+    pointer-events: none; user-select: none;
+    filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000);
+}
+#mira.activa { display: block; }
+#mira::before, #mira::after {
+    content: ''; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); background: rgba(255,220,0,.95);
+    border-radius: 1px;
+}
+#mira::before { width: 14px; height: 2px; }
+#mira::after { width: 2px; height: 14px; }
+
+  @media (max-height: 550px) and (orientation: landscape) {
+    #boot { padding: 10px 12px 12px; }
+    .decorTerror { --altoSangre: 30px; }
+    #bootTitle .tituloDoom { font-size: 54px; }
+    #bootTitle .tituloSub { font-size: 12px; margin-top: 3px; }
+    #bootTitle::before, #bootTitle::after { width: min(240px, 58vh); }
+    #bootSignal { margin-top: 6px; padding: 4px 10px; font-size: 10px; }
+    #bootHint { margin-top: 5px; font-size: 13px; }
+    #bootLore { width: min(94vw, 720px); margin-top: 26px; padding: 9px 14px; font-size: 12px; line-height: 1.4; }
+    #bootLore::after { top: -21px; right: 6px; font-size: 11px; }
+    #bootGuide { width: min(94vw, 720px); margin-top: 10px; padding: 10px 12px; }
+    .guiaControles { grid-template-columns: 1fr 1fr; gap: 5px 12px; }
+    #selectorGuia { margin-bottom: 6px; }
+    #selectorGuia button { padding: 5px 6px; font-size: 11px; }
+    .bootGuideItem { padding: 6px 8px 6px 34px; font-size: 12px; }
+    #bootGuideTitle { margin-bottom: 7px; font-size: 11px; }
+    #bootConsejos { margin-bottom: 6px; padding: 6px 8px; }
+    #bootObjective { margin-top: 7px; padding-top: 6px; font-size: 12px; }
+    #bootObjective strong { font-size: 14px; margin-bottom: 2px; }
+    #bootBtn { margin-top: 10px; padding: 10px 24px; font-size: 15px; }
+  }
+/* Aviso de orientación: aparece antes de que arranque el motor. */
+#avisoOrientacion { display: none; width: min(92vw, 470px); padding: 14px 18px; text-align: center; color: #eee3ce; }
+#boot.orientando > :not(#avisoOrientacion) { display: none; }
+#boot.orientando #avisoOrientacion { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#avisoOrientacion svg { width: min(210px, 60vw); height: 95px; color: #ffd369; flex-shrink: 0; }
+#avisoOrientacion h2 { font-size: clamp(19px, 5vw, 25px); color: #ffd369; letter-spacing: .08em; margin: 0; }
+#avisoOrientacion p { font-size: 14px; line-height: 1.45; margin: 0; }
+#avisoOrientacion small { color: #baaa8a; font-size: 12px; }
+#continuarOrientacion { border: 1px solid #84672e; border-radius: 6px; background: #211b0e; color: #ffe4a9; padding: 12px 18px; font-size: 13px; font-weight: 800; touch-action: manipulation; cursor: pointer; }
+#continuarOrientacion:disabled { opacity: .6; }
+@media (max-height: 500px) and (orientation: landscape) {
+    #boot.orientando #avisoOrientacion { gap: 6px; padding: 5px 12px; }
+    #avisoOrientacion svg { height: 65px; }
+    #avisoOrientacion h2 { font-size: 19px; }
+    #avisoOrientacion p { font-size: 12px; }
+    #continuarOrientacion { padding: 9px 16px; }
+}
+/* Cierre de misión · secuencia original, sin dependencias visuales externas. */
+#wrap.fin-mision { position: relative; }
+#wrap.fin-mision #zonaCamara { display: none; }
+#wrap.fin-mision #canvas { pointer-events: none; }
+#finalCinematica[hidden], #finalInvitacion[hidden], #finalSonido[hidden] { display: none !important; }
+#finalCinematica { position: absolute; inset: 0; z-index: 50; color: #f3dfc9;
+  background: #000; isolation: isolate; overflow: hidden; touch-action: pan-y;
+  font-family: 'Share Tech Mono', Consolas, monospace; }
+#finalCinematica.en-curso { animation: none; }
+@keyframes finalEntrada { from { opacity: 0; } to { opacity: 1; } }
+#finalTransmision { position:absolute; inset:0; background:#000; }
+#finalVideo { width:100%; height:100%; display:block; object-fit:contain; background:#000; }
+#finalVideoAviso[hidden] { display:none !important; }
+#finalVideoAviso { position:absolute; z-index:2; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:15px; padding:24px; background:#000b; text-align:center; }
+#finalVideoMensaje { color:#f5dfc8; font-size:clamp(14px,3vw,19px); max-width:420px; line-height:1.45; margin:0; }
+#finalOmitir { position:absolute; z-index:3; right:max(12px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom)); opacity:.82; }
+#finalOmitir:hover, #finalOmitir:focus-visible { opacity:1; }
+.finalBoton { appearance:none; border:1px solid #93613f; background:#140c09; color:#e0bda1; font:inherit; font-size:12px; letter-spacing:.1em; padding:10px 13px; cursor:pointer; touch-action:manipulation; }
+.finalBoton:focus-visible { outline:2px solid #ffd581; outline-offset:3px; }
+#finalSonido { margin:5px 0 0; }
+#finalInvitacion { position:absolute; inset:0; display:grid; place-content:center; gap:16px; padding:24px;
+  background:#000; color:#d8b888; text-align:center; font-family:'Share Tech Mono',Consolas,monospace; }
+#finalCargando { margin:0; letter-spacing:.15em; font-size:clamp(12px,2.2vw,16px); opacity:0; animation:finalCargandoEntrada .35s .45s ease forwards; }
+#finalAbrir[hidden] { display:none !important; }
+#finalAbrir { text-decoration:none; }
+#finalCinematica.revelada #finalTransmision { display:none; }
+@keyframes finalCargandoEntrada { to {opacity:1;} }
+@media (max-height:500px) and (orientation:landscape) { .finalBoton {padding:7px 10px;font-size:10px;} }
+@media (prefers-reduced-motion: reduce) {
+  #finalCinematica *,#finalCinematica *::before,#finalCinematica *::after { animation:none !important; }
+}
+
+
+/* Banda sonora independiente del motor DOOM. */
+.musicaControl { display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:34px; padding:5px 10px; border:1px solid #8c3925; border-radius:2px;
+  background:#1c0906; color:#ffc78b; font:12px/1.2 'Share Tech Mono',Consolas,monospace;
+  letter-spacing:.05em; cursor:pointer; touch-action:manipulation; }
+.musicaControl[aria-pressed="true"] { color:#ffdc9e; border-color:#aa783b; background:#25170b; }
+.musicaControl:focus-visible { outline:2px solid #ffd369; outline-offset:2px; }
+#musicaInicioBtn { margin-top:10px; }
+#musicaJuegoBtn { flex:none; min-width:76px; font-size:11px; pointer-events:auto; }
+#wrap.modo-tactil #controlesPc { gap:5px; }
+@media (orientation:portrait) {
+  #wrap.modo-tactil #controlesPc { position:static; transform:none; margin-top:4px; }
+  #wrap.modo-tactil #fullscreenBtn { height:32px; }
+}
+@media (orientation:landscape) and (max-height:550px) {
+  #musicaInicioBtn { margin-top:5px; min-height:28px; }
+  #musicaJuegoBtn { min-height:30px; padding:4px 7px; }
+}
+
+/* Modal de consentimiento musical: sólo se abre si falla la reproducción o si se solicita activarla. */
+#modalMusica { box-sizing:border-box; position:fixed; inset:0; margin:auto; width:min(460px, calc(100% - 28px)); max-height:calc(100% - 24px); overflow:auto; padding:0; border:1px solid #c34d29; border-radius:3px; color:#f2ddbd; background:radial-gradient(ellipse at 50% 0%,#42100a 0%,#170705 45%,#0b0504 100%); box-shadow:0 0 0 4px #120504,0 0 0 5px #632219,0 0 42px #b52b1755,0 16px 50px #000; text-align:center; touch-action:pan-y; overscroll-behavior:contain; }
+#modalMusica:not([open]) {display:none;}
+#modalMusica::backdrop {background:rgba(0,0,0,.88);backdrop-filter:blur(4px);}
+#modalMusica .mm-franja {height:7px;background:repeating-linear-gradient(135deg,#c74422 0 12px,#21100c 12px 24px);border-bottom:1px solid #6a281b;}
+#modalMusica .mm-contenido {padding:22px 24px 20px;}
+#modalMusica .mm-etiqueta {display:block;font:12px/1.3 'Share Tech Mono',Consolas,monospace;letter-spacing:.18em;color:#ff9360;}
+#modalMusica .mm-icono {display:grid;place-items:center;width:60px;height:60px;margin:13px auto 10px;border:1px solid #b65731;background:#2d100a;box-shadow:0 0 22px #c64a2638,inset 0 0 14px #aa32182a;color:#ffc16d;}
+#modalMusica .mm-icono svg {width:34px;height:34px;}
+#modalMusica h2 {margin:0 0 12px;font:400 clamp(24px,6vw,34px)/1.12 Anton,Teko,Impact,sans-serif;letter-spacing:.045em;text-transform:uppercase;color:#ffd39a;text-shadow:0 2px #2b0905,0 0 16px #ff561a44;}
+#modalMusica p {margin:0 0 12px;font:15px/1.5 system-ui,sans-serif;color:#e6cdb3;}
+#modalMusica p strong {color:#ffce83;}
+#modalMusica .mm-acciones {display:grid;gap:10px;margin-top:17px;}
+#modalMusica button {display:block;width:100%;min-height:46px;padding:10px 12px;border:1px solid #825138;border-radius:2px;font:700 13px/1.25 'Share Tech Mono',Consolas,monospace;letter-spacing:.06em;cursor:pointer;touch-action:manipulation;}
+#modalMusica #mmActivar {background:linear-gradient(#b12c15,#6b1009);border-color:#ff7545;color:#fff0d6;box-shadow:inset 0 1px #f4a46b66,0 0 15px #c5301a33;}
+#modalMusica #mmOmitir {background:#170e0a;color:#c7aa8f;}
+#modalMusica button:hover {filter:brightness(1.13);}
+#modalMusica button:focus-visible {outline:2px solid #ffd369;outline-offset:3px;}
+#modalMusica button:disabled {opacity:.65;cursor:wait;}
+#modalMusica .mm-nota {margin:12px 0 0;color:#b59b80;font:12px/1.45 system-ui,sans-serif;}
+#modalMusica #mmEstado {color:#ffb980;font-size:12px;margin:8px 0 0;}
+#modalMusica #mmEstado:empty {display:none;}
+@media (max-height:500px) and (orientation:landscape) {#modalMusica .mm-contenido {padding:12px 18px;}#modalMusica .mm-icono {display:none;}#modalMusica h2{font-size:25px;margin:7px 0;}#modalMusica p{font-size:13px;margin-bottom:7px;}#modalMusica .mm-acciones{grid-template-columns:1fr 1fr;margin-top:10px;}#modalMusica button{min-height:38px;}#modalMusica .mm-nota{margin-top:8px;}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <audio id="musicaInicio" src="inicio.mp3" preload="metadata" loop></audio>
+  <audio id="musicaJuego" src="juego.mp3" preload="metadata" loop></audio>
+  <div id="screen">
+    <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+    <div id="transmision" role="status" aria-live="polite">
+      <span id="estadoMision">MISIÓN</span> <span id="contadorKills">0/5</span>
+    </div>
+    <div id="guiaMision" role="status" aria-live="polite" aria-atomic="true">
+      <span id="flechaGuia" aria-hidden="true">◎</span>
+      <div id="contenidoGuia">
+        <div id="cabeceraGuia"><span id="guiaEtiqueta">GUÍA DE NAVEGACIÓN</span><span id="etapaGuia"></span><span id="avisoGuia">NUEVA INSTRUCCIÓN</span></div>
+        <span id="pistaGuia"></span><small id="ayudaGuia"></small>
+      </div>
+    </div>
+    <div id="mira" aria-hidden="true"></div>
+    <div id="textosFlotantes" aria-hidden="true"></div>
+    <div id="zonaCamara" aria-label="Desliza horizontalmente para girar la cámara"></div>
+    <div id="boot">
+      <div class="decorTerror" aria-hidden="true">
+        <div class="niebla"></div>
+        <div class="interferencia"></div>
+        <svg class="sangreSuperior" viewBox="0 0 1200 80" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="gradSangre" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1c0100"/><stop offset=".35" stop-color="#5a0603"/><stop offset="1" stop-color="#a1100a"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,0 L0,10.0 L18.0,13.4 L20.8,13.7 Q25.8,13.7 27.5,19.7 L28.1,50.8 C25.4,55.4 28.3,58.3 30.0,58.3 C31.7,58.3 34.6,55.4 31.9,50.8 L32.5,19.7 Q34.2,13.7 39.2,13.7 L57.2,11.1 L75.2,11.7 L78.2,13.1 Q84.5,13.1 86.6,19.1 L87.4,20.2 C84.0,25.9 87.6,29.6 89.7,29.6 C91.8,29.6 95.5,25.9 92.1,20.2 L92.8,19.1 Q94.9,13.1 101.2,13.1 L119.2,10.3 L137.2,6.6 L155.2,6.2 L171.6,8.8 Q174.9,8.8 176.0,14.8 L176.4,23.0 C174.6,26.0 176.6,28.0 177.7,28.0 C178.8,28.0 180.8,26.0 178.9,23.0 L179.4,14.8 Q180.5,8.8 183.8,8.8 L201.8,8.2 L219.8,7.1 L228.3,9.5 Q233.9,9.5 235.8,15.5 L236.5,13.5 C233.4,18.7 236.7,21.9 238.6,21.9 C240.5,21.9 243.7,18.7 240.7,13.5 L241.4,15.5 Q243.3,9.5 248.9,9.5 L266.9,14.4 L284.9,13.1 L295.6,10.7 Q302.4,10.7 304.7,16.7 L305.5,19.0 C301.9,25.2 305.8,29.2 308.1,29.2 C310.4,29.2 314.3,25.2 310.7,19.0 L311.5,16.7 Q313.8,10.7 320.6,10.7 L338.6,12.4 L356.6,10.9 L372.6,5.4 Q381.5,5.4 384.5,11.4 L385.6,58.3 C380.8,66.4 385.9,71.6 388.9,71.6 C391.8,71.6 397.0,66.4 392.2,58.3 L393.3,11.4 Q396.3,5.4 405.1,5.4 L423.1,9.1 L441.1,9.4 L455.4,8.1 Q459.4,8.1 460.7,14.1 L461.2,34.4 C459.1,38.1 461.4,40.4 462.7,40.4 C464.0,40.4 466.3,38.1 464.2,34.4 L464.7,14.1 Q466.0,8.1 470.0,8.1 L488.0,11.4 L506.0,14.6 L524.0,14.0 L542.0,11.1 L560.0,10.1 L563.1,10.7 Q567.3,10.7 568.7,16.7 L569.2,50.8 C566.9,54.6 569.4,57.1 570.8,57.1 C572.1,57.1 574.6,54.6 572.3,50.8 L572.8,16.7 Q574.2,10.7 578.4,10.7 L596.4,10.7 L614.4,7.4 L632.4,5.1 L638.3,6.6 Q644.7,6.6 646.8,12.6 L647.6,20.2 C644.1,26.0 647.8,29.7 650.0,29.7 C652.1,29.7 655.8,26.0 652.3,20.2 L653.1,12.6 Q655.2,6.6 661.6,6.6 L679.6,10.4 L697.6,9.5 L705.3,9.7 Q712.4,9.7 714.8,15.7 L715.7,32.4 C711.8,38.9 716.0,43.0 718.3,43.0 C720.7,43.0 724.9,38.9 721.0,32.4 L721.9,15.7 Q724.3,9.7 731.4,9.7 L749.4,14.7 L767.4,14.1 L785.4,10.7 L800.8,9.4 Q806.6,9.4 808.5,15.4 L809.2,57.4 C806.1,62.7 809.5,66.1 811.4,66.1 C813.3,66.1 816.7,62.7 813.6,57.4 L814.3,15.4 Q816.2,9.4 822.0,9.4 L840.0,10.0 L858.0,7.2 L876.0,5.0 L894.0,6.8 L903.5,10.3 Q908.0,10.3 909.6,16.3 L910.1,44.8 C907.7,49.0 910.3,51.7 911.8,51.7 C913.4,51.7 916.0,49.0 913.6,44.8 L914.1,16.3 Q915.6,10.3 920.2,10.3 L938.2,10.8 L956.2,10.0 L974.2,11.9 L992.2,14.6 L1010.1,11.3 Q1017.6,11.3 1020.0,17.3 L1021.0,65.5 C1016.9,72.2 1021.3,76.6 1023.7,76.6 C1026.2,76.6 1030.5,72.2 1026.5,65.5 L1027.4,17.3 Q1029.9,11.3 1037.3,11.3 L1055.3,8.3 L1073.3,9.5 L1076.2,9.2 Q1081.8,9.2 1083.6,15.2 L1084.3,13.9 C1081.3,19.1 1084.5,22.3 1086.4,22.3 C1088.3,22.3 1091.5,19.1 1088.5,13.9 L1089.2,15.2 Q1091.1,9.2 1096.6,9.2 L1114.6,5.5 L1132.6,6.4 L1150.6,10.1 L1168.6,12.4 L1186.6,11.5 L1200,10.7 L1200,0 Z" fill="url(#gradSangre)"/>
+        </svg>
+      <span class="gota" style="left:calc(2.50% - 2.5px);top:calc(var(--altoSangre) * 0.713);animation-delay:-0.4s;animation-duration:10.3s"></span>
+      <span class="gota" style="left:calc(32.41% - 2.5px);top:calc(var(--altoSangre) * 0.867);animation-delay:-6.9s;animation-duration:9.9s"></span>
+      <span class="gota" style="left:calc(47.56% - 2.5px);top:calc(var(--altoSangre) * 0.700);animation-delay:-7.9s;animation-duration:8.6s"></span>
+      <span class="gota" style="left:calc(67.62% - 2.5px);top:calc(var(--altoSangre) * 0.808);animation-delay:-6.3s;animation-duration:10.0s"></span>
+      <span class="gota" style="left:calc(85.31% - 2.5px);top:calc(var(--altoSangre) * 0.934);animation-delay:-5.2s;animation-duration:9.3s"></span>
+        <div class="brasas"><i style="--x:83%;--d:15.6s;--t:-7.6s;--s:2px;--dx:-35px"></i><i style="--x:69%;--d:13.2s;--t:-15.9s;--s:3px;--dx:-17px"></i><i style="--x:39%;--d:13.3s;--t:-0.4s;--s:3px;--dx:-12px"></i><i style="--x:61%;--d:11.9s;--t:-3.5s;--s:3px;--dx:-30px"></i><i style="--x:26%;--d:11.1s;--t:-13.9s;--s:2px;--dx:-27px"></i><i style="--x:41%;--d:10.2s;--t:-2.2s;--s:3px;--dx:29px"></i><i style="--x:29%;--d:11.3s;--t:-5.7s;--s:3px;--dx:37px"></i><i style="--x:16%;--d:9.4s;--t:-3.7s;--s:2px;--dx:-39px"></i><i style="--x:82%;--d:9.5s;--t:-4.5s;--s:2px;--dx:-6px"></i><i style="--x:37%;--d:12.5s;--t:-15.2s;--s:4px;--dx:36px"></i><i style="--x:65%;--d:13.9s;--t:-7.3s;--s:4px;--dx:-9px"></i><i style="--x:40%;--d:8.8s;--t:-10.1s;--s:2px;--dx:-25px"></i><i style="--x:97%;--d:11.5s;--t:-1.8s;--s:4px;--dx:-36px"></i><i style="--x:2%;--d:9.2s;--t:-1.6s;--s:3px;--dx:9px"></i><i style="--x:9%;--d:9.7s;--t:-6.0s;--s:3px;--dx:36px"></i><i style="--x:60%;--d:11.8s;--t:-1.8s;--s:3px;--dx:39px"></i><i style="--x:47%;--d:11.9s;--t:-1.4s;--s:2px;--dx:20px"></i><i style="--x:73%;--d:11.8s;--t:-11.1s;--s:4px;--dx:-38px"></i></div>
+      </div>
+      <div id="bootTitle" role="heading" aria-level="1" aria-label="SECRET: The Final Level">
+        <span class="tituloDoom" data-text="SECRET" aria-hidden="true">SECRET</span>
+        <span class="tituloSub" aria-hidden="true">THE FINAL LEVEL</span>
+      </div>
+      <div id="bootSignal">TRANSMISIÓN CLASIFICADA</div>
+      <button id="musicaInicioBtn" class="musicaControl" type="button" aria-pressed="false">♪ ACTIVAR MÚSICA</button>
+      <div id="bootHint">No todos están preparados para descubrir la verdad.</div>
+      <div id="bootLore">Cinco enemigos custodian fragmentos de una transmisión oculta. <em>Elimina a tus objetivos</em>, descifra el mensaje y reclama la recompensa.</div>
+      <div id="bootGuide" aria-label="Guía de controles y misión">
+        <div id="bootConsejos" aria-label="Recomendación de brillo">
+          <div class="bootConsejo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 22 21H2Z"/><path d="M12 9v5m0 3v.4"/></svg>
+            <span><b>ADVERTENCIA // VISIBILIDAD REDUCIDA</b> La oscuridad oculta a tus enemigos. <strong>Aumenta el brillo de tu pantalla</strong> antes de entrar.</span>
+          </div>
+        </div>
+        <div id="bootGuideTitle">PROTOCOLO DE SUPERVIVENCIA</div>
+        <div id="selectorGuia" role="group" aria-label="Seleccionar instrucciones de combate">
+          <button type="button" data-guia="movil" aria-pressed="false">CELULAR</button>
+          <button type="button" data-guia="pc" aria-pressed="true">PC / TECLADO</button>
+        </div>
+        <div id="bootGuideGrid" class="guiaControles" hidden>
+          <div class="bootGuideItem"><b>Joystick izquierdo:</b> muévete por el escenario.</div>
+          <div class="bootGuideItem"><b>Desliza sobre la pantalla:</b> gira la cámara y explora.</div>
+          <div class="bootGuideItem"><b>DISPARAR</b> <span class="bootColor rojo">(Botón rojo)</span>: elimina a los enemigos.</div>
+          <div class="bootGuideItem"><b>ABRIR</b> <span class="bootColor negro">(Botón negro)</span>: interactúa con puertas y accesos.</div>
+        </div>
+        <div id="bootGuidePC" class="guiaControles">
+          <div class="bootGuideItem"><b><kbd>W</kbd> / <kbd>S</kbd></b>: avanza y retrocede.</div>
+          <div class="bootGuideItem"><b><kbd>A</kbd> / <kbd>D</kbd></b>: desplázate lateralmente.</div>
+          <div class="bootGuideItem"><b><kbd>O</kbd> / <kbd>P</kbd></b>: gira a izquierda y derecha.</div>
+          <div class="bootGuideItem"><b><kbd>CLIC IZQUIERDO</kbd></b>: dispara a los enemigos.</div>
+          <div class="bootGuideItem"><b><kbd>ESPACIO</kbd></b>: abre puertas e interactúa.</div>
+          <div class="bootGuideItem"><b><kbd>F</kbd></b>: activa o desactiva la pantalla completa.</div>
+        </div>
+        <div id="bootObjective"><strong>Cinco enemigos. Cinco fragmentos. Una verdad oculta.</strong><br>Sobrevive, descifra la transmisión y descubre qué te espera al final.</div>
+      </div>
+      <button id="bootBtn" type="button" disabled>CARGANDO…</button>
+      <div id="log"></div>
+      <section id="avisoOrientacion" aria-labelledby="tituloOrientacion" role="status">
+        <svg viewBox="0 0 240 110" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="19" y="9" width="47" height="88" rx="7" fill="#16130e"/><rect x="24" y="18" width="37" height="70" rx="2"/><path d="M38 13h10"/>
+          <path d="M87 21Q127 21 127 56m-11-12 11 12 12-12"/>
+          <rect x="143" y="53" width="86" height="47" rx="7" fill="#16130e"/><rect x="152" y="58" width="68" height="37" rx="2"/><path d="M224 72v9M186 70v13m-6-6h12"/>
+        </svg>
+        <h2 id="tituloOrientacion">AJUSTANDO PANTALLA</h2>
+        <p id="textoOrientacion">Intentando activar el modo horizontal…</p>
+        <small id="consejoOrientacion">Recuerda aumentar el brillo de la pantalla.</small>
+        <button id="continuarOrientacion" type="button" disabled hidden>CONTINUAR EN VERTICAL</button>
+      </section>
+    </div>
+  </div>
+
+  <div id="pad" class="hidden">
+    <div id="mandoVirtual">
+      <div id="joystickArea">
+        <div id="joystick" role="group" aria-label="Joystick virtual: avanzar, retroceder y desplazarse lateralmente">
+          <span class="marca arriba" aria-hidden="true">▲</span>
+          <span class="marca abajo" aria-hidden="true">▼</span>
+          <span class="marca izquierda" aria-hidden="true">◀</span>
+          <span class="marca derecha" aria-hidden="true">▶</span>
+          <div id="palanca"></div>
+        </div>
+        <span class="leyenda">MOVIMIENTO</span>
+      </div>
+      <div id="ladoDerecho">
+        <div id="controlCamara" role="group" aria-label="Mantén pulsado a la izquierda o derecha para girar la cámara">
+          <span aria-hidden="true">↶</span><span class="nombreCamara">GIRAR</span><span aria-hidden="true">↷</span>
+        </div>
+        <div id="accionesMando">
+          <button class="btn" data-key="Space" type="button" aria-label="Abrir puertas">ABRIR</button>
+          <button class="btn disparo" data-key="Control" type="button" aria-label="Disparar">DISPARAR</button>
+        </div>
+      </div>
+    </div>
+    <div id="controlesPc">
+      <span>W / S Avanzar / retroceder · A / D Lateral · O / P Girar · Clic izquierdo Disparar · ESPACIO Abrir · F Pantalla completa</span>
+      <button id="musicaJuegoBtn" class="musicaControl" type="button" aria-pressed="false" aria-label="Activar música del combate">♪ MÚSICA</button>
+      <button class="btn small" id="fullscreenBtn" type="button" aria-label="Pantalla completa" title="Pantalla completa (F)">⛶</button>
+    </div>
+  </div>
+  <section id="finalCinematica" hidden aria-label="Transmisión final">
+    <div id="finalTransmision">
+      <video id="finalVideo" preload="auto" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback src="transicion.mp4" aria-label="Transmisión cinematográfica final"></video>
+      <div id="finalVideoAviso" hidden role="status">
+        <p id="finalVideoMensaje">Pulsa para reproducir la transmisión con sonido.</p>
+        <button id="finalSonido" class="finalBoton" type="button" hidden>REPRODUCIR CON SONIDO</button>
+      </div>
+      <button id="finalOmitir" class="finalBoton" type="button">OMITIR SECUENCIA</button>
+    </div>
+    <div id="finalInvitacion" hidden tabindex="-1">
+      <p id="finalCargando" role="status">ABRIENDO EL SECRETO…</p>
+      <a id="finalAbrir" class="finalBoton" href="invitacion.html" hidden>CONTINUAR</a>
+    </div>
+  </section>
+
+  <dialog id="modalMusica" aria-labelledby="mmTitulo" aria-describedby="mmTexto mmNota">
+    <div class="mm-franja" aria-hidden="true"></div>
+    <div class="mm-contenido">
+      <span class="mm-etiqueta">PROTOCOLO DE AUDIO // SECRET</span>
+      <div class="mm-icono" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17v-3a11 11 0 0 1 22 0v3M5 16H3v9h7V16H5M27 16h2v9h-7V16h5"/><path d="M13 15v5m3-8v11m3-8v5"/></svg></div>
+      <h2 id="mmTitulo">Activa la música</h2>
+      <p id="mmTexto">Tu navegador necesita tu autorización para reproducir la música.</p>
+      <p>Te recomendamos <strong>habilitar la banda sonora para disfrutar de una experiencia mucho más inmersiva.</strong></p>
+      <div class="mm-acciones">
+        <button id="mmActivar" type="button" autofocus>♪ ACTIVAR MÚSICA</button>
+        <button id="mmOmitir" type="button">CONTINUAR SIN MÚSICA</button>
+      </div>
+      <p id="mmEstado" role="status" aria-live="polite"></p>
+      <p class="mm-nota" id="mmNota">Ajusta el volumen a tu gusto. Puedes cambiar tu elección después.</p>
+    </div>
+  </dialog>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('canvas');
+  var boot = document.getElementById('boot');
+  var bootBtn = document.getElementById('bootBtn');
+  var pad = document.getElementById('pad');
+  var logEl = document.getElementById('log');
+
+  // El audio del menú y del combate no pertenece a SDL. Nunca se mezclan.
+  const musicaInicio = document.getElementById('musicaInicio');
+  const musicaJuego = document.getElementById('musicaJuego');
+  const musicaInicioBtn = document.getElementById('musicaInicioBtn');
+  const musicaJuegoBtn = document.getElementById('musicaJuegoBtn');
+  let etapaMusical = 'inicio';
+  musicaInicio.volume = .55;
+  musicaJuego.volume = .35;
+  function refrescarMusica() {
+    for (const [audio, boton, etiqueta] of [[musicaInicio, musicaInicioBtn, 'inicio'], [musicaJuego, musicaJuegoBtn, 'combate']]) {
+      const activo = !audio.paused && !audio.ended && !audio.error;
+      boton.setAttribute('aria-pressed', String(activo));
+      boton.setAttribute('aria-label', (activo ? 'Pausar' : 'Activar') + ' música de ' + etiqueta);
+      boton.textContent = boton === musicaInicioBtn ? (activo ? '♪ PAUSAR MÚSICA' : '♪ ACTIVAR MÚSICA') : (activo ? '♪ PAUSAR' : '♪ MÚSICA');
+      boton.title = audio.error ? 'No se pudo cargar la música; pulsa para reintentar.' : (activo ? 'Pausar música' : 'Activar música');
+    }
+  }
+  function pistaVigente(audio) { return (audio === musicaInicio && etapaMusical === 'inicio') || (audio === musicaJuego && etapaMusical === 'juego'); }
+
+  const modalMusica = document.getElementById('modalMusica');
+  const mmActivar = document.getElementById('mmActivar');
+  const mmOmitir = document.getElementById('mmOmitir');
+  const mmTexto = document.getElementById('mmTexto');
+  const mmEstado = document.getElementById('mmEstado');
+  const claveMusica = 'secret_musica_preferencia';
+  let musicaRechazada = false;
+  try { musicaRechazada = sessionStorage.getItem(claveMusica) === 'no'; } catch(e) {}
+  let intentoMusical = 0;
+  let pistaModal = null;
+  function guardarPreferenciaMusical(no) {
+    musicaRechazada = no;
+    try { sessionStorage.setItem(claveMusica, no ? 'no' : 'si'); } catch(e) {}
+  }
+  function cerrarModalMusica() {
+    pistaModal = null;
+    if (modalMusica.open) modalMusica.close();
+    mmActivar.disabled = false;
+    mmEstado.textContent = '';
+  }
+  function abrirModalMusica(audio, causa = 'manual') {
+    if (!pistaVigente(audio)) return;
+    pistaModal = audio;
+    mmTexto.textContent = causa === 'bloqueo' ? 'Tu navegador ha bloqueado la reproducción automática de música.' : causa === 'error' ? 'No se pudo reproducir la pista. Puedes reintentar o continuar.' : 'La banda sonora está lista para acompañarte.';
+    mmEstado.textContent = '';
+    mmActivar.disabled = false;
+    if (!modalMusica.open) modalMusica.showModal();
+    mmActivar.focus();
+  }
+  function intentarMusica(audio, desdeModal = false) {
+    if (!pistaVigente(audio) || (musicaRechazada && !desdeModal)) return;
+    const intento = ++intentoMusical;
+    if (desdeModal) {
+      mmActivar.disabled = true;
+      mmEstado.textContent = 'Cargando sonido…';
+    }
+    const correcto = () => {
+      if (intento !== intentoMusical || !pistaVigente(audio)) return;
+      if (desdeModal) { guardarPreferenciaMusical(false); cerrarModalMusica(); }
+      refrescarMusica();
+    };
+    const fallo = (e) => {
+      if (intento !== intentoMusical || !pistaVigente(audio)) return;
+      refrescarMusica();
+      if (desdeModal) {
+        mmActivar.disabled = false;
+        mmEstado.textContent = 'No se pudo iniciar la música. Reintenta o continúa sin ella.';
+      } else if (!musicaRechazada && (!e || e.name !== 'AbortError')) {
+        abrirModalMusica(audio, e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'bloqueo' : 'error');
+      }
+    };
+    try {
+      if (audio.error) audio.load();
+      Promise.resolve(audio.play()).then(correcto, fallo);
+    } catch(e) { fallo(e); }
+  }
+  modalMusica.addEventListener('cancel', ev => ev.preventDefault());
+  // No se cierra pulsando fuera ni con Escape: exige una decisión explícita.
+  mmActivar.addEventListener('click', () => { if (pistaModal) intentarMusica(pistaModal, true); });
+  mmOmitir.addEventListener('click', () => {
+    ++intentoMusical;
+    guardarPreferenciaMusical(true);
+    if (pistaModal) pistaModal.pause();
+    cerrarModalMusica();
+    refrescarMusica();
+  });
+  for (const tipo of ['mousedown','mouseup','mousemove','click','wheel','touchstart','touchend','touchmove','keydown','keyup','keypress']) {
+    modalMusica.addEventListener(tipo, ev => ev.stopPropagation());
+  }
+  function detenerPista(audio) { audio.pause(); try { audio.currentTime = 0; } catch (e) {} }
+  function entrarMusicaJuego() {
+    ++intentoMusical; cerrarModalMusica();
+    etapaMusical = 'juego';
+    detenerPista(musicaInicio);
+    // Dentro del clic de inicio: el gesto permite sonido en más navegadores.
+    intentarMusica(musicaJuego);
+  }
+  function detenerMusicaFinal() {
+    ++intentoMusical; cerrarModalMusica();
+    etapaMusical = 'final';
+    detenerPista(musicaInicio); detenerPista(musicaJuego);
+  }
+  function restaurarMusicaInicio() {
+    ++intentoMusical; cerrarModalMusica();
+    etapaMusical = 'inicio'; detenerPista(musicaJuego); intentarMusica(musicaInicio);
+  }
+  for (const [audio, boton, etapa] of [[musicaInicio, musicaInicioBtn, 'inicio'], [musicaJuego, musicaJuegoBtn, 'juego']]) {
+    for (const ev of ['play','playing','pause','ended','error','emptied']) audio.addEventListener(ev, refrescarMusica);
+    boton.addEventListener('click', ev => {
+      ev.stopPropagation();
+      if (etapaMusical !== etapa) return;
+      if (audio.paused) abrirModalMusica(audio); else { ++intentoMusical; audio.pause(); }
+      if (etapa === 'juego' && !modalMusica.open) canvas.focus();
+    });
+    for (const ev of ['mousedown','mouseup','pointerdown','pointerup']) boton.addEventListener(ev, e => e.stopPropagation());
+  }
+  // Intento inicial. Si el navegador exige interacción, el botón queda disponible.
+  intentarMusica(musicaInicio);
+  refrescarMusica();
+  window.addEventListener('pagehide', detenerMusicaFinal);
+
+
+  var lines = 0;
+  function log(msg, cls) {
+    if (lines++ > 400) { return; }
+    var d = document.createElement('div');
+    if (cls) { d.className = cls; }
+    d.textContent = msg;
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function info(m) { log(m, 'i'); }
+  function err(m) { log(m, 'e'); }
+
+  window.onerror = function (message, src, line) {
+    err('EXCEPTION: ' + message + ' @' + line);
+    return false;
+  };
+  window.addEventListener('unhandledrejection', function (e) {
+    err('UNHANDLED REJECTION: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+  });
+
+  // ---- touch controls -------------------------------------------------
+  // Chocolate Doom reads DOM key events through SDL2; a synthesized event with
+  // no keyCode is dropped, so key/code/keyCode are all populated.
+  var KEYS = {
+    ArrowUp:    { key: 'ArrowUp',    code: 'ArrowUp',     keyCode: 38 },
+    ArrowDown:  { key: 'ArrowDown',  code: 'ArrowDown',   keyCode: 40 },
+    ArrowLeft:  { key: 'ArrowLeft',  code: 'ArrowLeft',   keyCode: 37 },
+    ArrowRight: { key: 'ArrowRight', code: 'ArrowRight',  keyCode: 39 },
+    Control:    { key: 'Control',    code: 'ControlLeft', keyCode: 17 },
+    Space:      { key: ' ',          code: 'Space',       keyCode: 32 },
+    Shift:      { key: 'Shift',      code: 'ShiftLeft',   keyCode: 16 },
+    Escape:     { key: 'Escape',     code: 'Escape',      keyCode: 27 },
+    Enter:      { key: 'Enter',      code: 'Enter',       keyCode: 13 },
+    KeyW:       { key: 'w', code: 'KeyW', keyCode: 87 },
+    KeyS:       { key: 's', code: 'KeyS', keyCode: 83 },
+    KeyA:       { key: 'a', code: 'KeyA', keyCode: 65 },
+    KeyD:       { key: 'd', code: 'KeyD', keyCode: 68 },
+    KeyO:       { key: 'o', code: 'KeyO', keyCode: 79 },
+    KeyP:       { key: 'p', code: 'KeyP', keyCode: 80 },
+    KeyQ:       { key: 'q',          code: 'KeyQ',        keyCode: 81 },
+    KeyE:       { key: 'e',          code: 'KeyE',        keyCode: 69 },
+    Digit1:     { key: '1',          code: 'Digit1',      keyCode: 49 },
+    Digit2:     { key: '2',          code: 'Digit2',      keyCode: 50 },
+    Digit3:     { key: '3',          code: 'Digit3',      keyCode: 51 }
+  };
+
+  function send(type, name) {
+    var k = KEYS[name];
+    if (!k) { return; }
+    var ev = new KeyboardEvent(type, {
+      key: k.key, code: k.code, keyCode: k.keyCode, which: k.keyCode,
+      bubbles: true, cancelable: true
+    });
+    try {
+      Object.defineProperty(ev, 'keyCode', { get: function () { return k.keyCode; } });
+      Object.defineProperty(ev, 'which',   { get: function () { return k.keyCode; } });
+    } catch (e) { /* engine already reports these correctly */ }
+    // Un solo evento: desde el canvas burbujea a document y window.
+    canvas.dispatchEvent(ev);
+  }
+
+
+function esperar(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function pulsarTecla(caracter) {
+    const codigo = caracter.toUpperCase().charCodeAt(0);
+
+    const code = /\d/.test(caracter)
+        ? 'Digit' + caracter
+        : 'Key' + caracter.toUpperCase();
+
+    for (const tipo of ['keydown', 'keyup']) {
+        const evento = new KeyboardEvent(tipo, {
+            key: caracter,
+            code: code,
+            keyCode: codigo,
+            which: codigo,
+            bubbles: true,
+            cancelable: true
+        });
+
+        Object.defineProperty(evento, 'keyCode', {
+            get: () => codigo
+        });
+
+        Object.defineProperty(evento, 'which', {
+            get: () => codigo
+        });
+
+        canvas.dispatchEvent(evento);
+
+        await esperar(80);
+    }
+}
+
+async function escribirTruco(texto) {
+    for (const letra of texto) {
+        await pulsarTecla(letra);
+    }
+}
+
+
+const mensajesInvitacion = [
+    'Después de años de esfuerzo...',
+    'De superar cada desafío...',
+    'Ha llegado el momento...',
+    'De celebrar una victoria...',
+    '¡Has desbloqueado el secreto!'
+];
+
+const DURACION_MENSAJE = 3200;
+let eliminacionesMision = 0;
+let misionActiva = false;
+let interfazLista = false;
+let pendientes = [];
+let finalProgramado = false;
+const transmision = document.getElementById('transmision');
+const contadorKills = document.getElementById('contadorKills');
+const estadoMision = document.getElementById('estadoMision');
+const capa = document.getElementById('textosFlotantes');
+const mira = document.getElementById('mira');
+const wrap = document.getElementById('wrap');
+const fullscreenBtn = document.getElementById('fullscreenBtn');
+const guiaMision = document.getElementById('guiaMision');
+const flechaGuia = document.getElementById('flechaGuia');
+const pistaGuia = document.getElementById('pistaGuia');
+const ayudaGuia = document.getElementById('ayudaGuia');
+const etapaGuia = document.getElementById('etapaGuia');
+let ultimaEtapaGuia = -1;
+let intentoPrimeraPuerta = false;
+let timerAvisoGuia = null;
+// Primer paso independiente de las bajas. El motor no confirma la apertura;
+// la guía ofrece una instrucción condicional tras pulsar ABRIR.
+const pistas = [
+    ['→', 'Desde el inicio, toma el pasillo de la derecha hasta la puerta metálica.', 'Acércate a la puerta y pulsa ESPACIO.', 'Acércate a la puerta y pulsa ABRIR.'],
+    ['→', 'Si la puerta ya está abierta, cruza y elimina a los enemigos de la siguiente sala.', 'Si sigue cerrada, acércate y pulsa ESPACIO otra vez.', 'Si sigue cerrada, acércate y pulsa ABRIR otra vez.'],
+    ['◎', 'Busca enemigos en la sala de computadoras.', 'Si está despejada, continúa por el pasillo.', 'Si está despejada, continúa por el pasillo.'],
+    ['◎', 'Revisa la sala de computadoras y avanza hacia la zona verde si está despejada.', 'Pulsa ESPACIO ante una puerta.', 'Pulsa ABRIR ante una puerta.'],
+    ['◎', 'Busca enemigos junto a las computadoras o en la sala del suelo verde.', 'Sigue el camino en zigzag.', 'Sigue el camino en zigzag.'],
+    ['◎', '¡Solo falta uno! Revisa las salas cercanas y continúa por el pasillo.', 'Clic izquierdo para disparar.', 'Pulsa DISPARAR para atacar.']
+];
+function actualizarGuia() {
+    if (!interfazLista || eliminacionesMision >= 5) {
+        clearTimeout(timerAvisoGuia);
+        timerAvisoGuia = null;
+        ultimaEtapaGuia = -1;
+        guiaMision.classList.remove('activa', 'nueva');
+        return;
+    }
+    const etapa = eliminacionesMision > 0 ? eliminacionesMision + 1 : (intentoPrimeraPuerta ? 1 : 0);
+    const [flecha, pista, ayudaPC, ayudaMovil] = pistas[etapa];
+    const ayuda = wrap.classList.contains('modo-tactil') ? ayudaMovil : ayudaPC;
+    if (flechaGuia.textContent !== flecha) flechaGuia.textContent = flecha;
+    if (pistaGuia.textContent !== pista) pistaGuia.textContent = pista;
+    if (ayudaGuia.textContent !== ayuda) ayudaGuia.textContent = ayuda;
+    const etiqueta = 'PISTA ' + (etapa + 1) + '/' + pistas.length;
+    if (etapaGuia.textContent !== etiqueta) etapaGuia.textContent = etiqueta;
+    guiaMision.classList.add('activa');
+    if (ultimaEtapaGuia !== etapa) {
+        ultimaEtapaGuia = etapa;
+        clearTimeout(timerAvisoGuia);
+        guiaMision.classList.remove('nueva');
+        void guiaMision.offsetWidth;
+        guiaMision.classList.add('nueva');
+        timerAvisoGuia = setTimeout(() => {
+            guiaMision.classList.remove('nueva');
+            timerAvisoGuia = null;
+        }, 4000);
+    }
+}
+let colaFlotantes = [];
+let flotanteTimer = null;
+let ultimoMensaje = -Infinity;
+let finalTimer = null;
+const INTERVALO_MENSAJE = 450;
+
+function iniciarContadorMision() {
+    intentoPrimeraPuerta = false;
+    eliminacionesMision = 0;
+    misionActiva = true;
+    interfazLista = false;
+    pendientes = [];
+    finalProgramado = false;
+    contadorKills.textContent = '0/5';
+    estadoMision.textContent = 'MISIÓN';
+    transmision.classList.remove('activa', 'completa');
+    mira.classList.remove('activa');
+    capa.replaceChildren();
+    colaFlotantes = [];
+    clearTimeout(flotanteTimer);
+    clearTimeout(finalTimer);
+    flotanteTimer = null;
+    finalTimer = null;
+    ultimoMensaje = -Infinity;
+    actualizarGuia();
+}
+
+function iniciarTransmision() {
+    // No reiniciar aquí: conservar eventos recibidos durante la preparación.
+    interfazLista = true;
+    actualizarMira();
+    transmision.classList.add('activa');
+    contadorKills.textContent = eliminacionesMision + '/5';
+    for (const evento of pendientes) {
+        mostrarTextoFlotante(evento.mensaje, evento.x, evento.y);
+    }
+    pendientes = [];
+    actualizarGuia();
+    if (eliminacionesMision === 5) programarFinal();
+}
+
+function registrarEliminacion(x, y) {
+    if (!misionActiva || eliminacionesMision >= 5) return;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    eliminacionesMision++;
+    const mensaje = mensajesInvitacion[eliminacionesMision - 1];
+    contadorKills.textContent = eliminacionesMision + '/5';
+    actualizarGuia();
+    console.log('Eliminación de misión:', eliminacionesMision, 'Posición:', x, y);
+    if (interfazLista) {
+        mostrarTextoFlotante(mensaje, x, y);
+    } else {
+        pendientes.push({ mensaje, x, y });
+    }
+    if (eliminacionesMision === 5) {
+        misionActiva = false;
+        if (interfazLista) programarFinal();
+    }
+}
+
+function encajar(w, h, proporcion) {
+    const ancho = Math.min(w, h * proporcion);
+    const alto = ancho / proporcion;
+    return { x: (w - ancho) / 2, y: (h - alto) / 2, ancho, alto };
+}
+
+function areaJuego() {
+    const rect = canvas.getBoundingClientRect();
+    const base = capa.getBoundingClientRect();
+    if (!rect.width || !rect.height || !canvas.width || !canvas.height) return null;
+    const imagen = encajar(rect.width, rect.height, canvas.width / canvas.height);
+    const juego = encajar(imagen.ancho, imagen.alto, 4 / 3);
+    return { x: rect.left - base.left + imagen.x + juego.x,
+        y: rect.top - base.top + imagen.y + juego.y,
+        ancho: juego.ancho, alto: juego.alto, base };
+}
+
+// DOOM clásico: 200 líneas lógicas; 32 corresponden al HUD inferior.
+// El centro de la vista 3D es (160, 84), no (160, 100).
+function actualizarMira() {
+    const juego = areaJuego();
+    if (!interfazLista || !juego || finalProgramado) {
+        mira.classList.remove('activa');
+        return;
+    }
+    mira.style.left = (juego.x + juego.ancho * .5) + 'px';
+    mira.style.top = (juego.y + juego.alto * .42) + 'px';
+    mira.classList.add('activa');
+}
+
+// Reservar también el recorrido ascendente de cada texto, no sólo su inicio.
+function posicionarTexto(texto, ocupados = []) {
+    const juego = areaJuego();
+    if (!juego) return false;
+    const { base } = juego;
+    const w = texto.offsetWidth, h = texto.offsetHeight;
+    const margen = w / 2 + 6;
+    const px = Math.max(margen, Math.min(base.width - margen,
+        juego.x + juego.ancho * Number(texto.dataset.x) / 1000));
+    const objetivoY = juego.y + juego.alto * Number(texto.dataset.y) / 1000;
+    // Separación vertical cuando dos enemigos están próximos.
+    const offsets = [0, -h - 70, h + 70, -2 * (h + 70), 2 * (h + 70)];
+    const minY = Math.min(base.height - h - 5, Math.max(70 + h, 90));
+    const maxY = Math.max(minY, base.height - h - 5);
+    for (const offset of offsets) {
+        const py = Math.max(minY, Math.min(maxY, objetivoY + offset));
+        const zona = { l: px - w / 2 - 5, r: px + w / 2 + 5,
+            t: py - h / 2 - 60, b: py + h + 5 };
+        const cruza = ocupados.some(z => zona.l < z.r && zona.r > z.l && zona.t < z.b && zona.b > z.t);
+        if (cruza) continue;
+        texto.style.left = px + 'px';
+        texto.style.top = py + 'px';
+        texto.zona = zona;
+        return true;
+    }
+    return false;
+}
+
+function mostrarTextoFlotante(mensaje, x, y) {
+    colaFlotantes.push({ mensaje, x, y });
+    procesarFlotantes();
+}
+
+function procesarFlotantes() {
+    if (flotanteTimer !== null || colaFlotantes.length === 0) return;
+    const espera = INTERVALO_MENSAJE - (performance.now() - ultimoMensaje);
+    if (espera > 0) {
+        flotanteTimer = setTimeout(() => { flotanteTimer = null; procesarFlotantes(); }, Math.ceil(espera));
+        return;
+    }
+    const evento = colaFlotantes[0];
+    const texto = document.createElement('div');
+    texto.className = 'texto-enemigo';
+    texto.textContent = evento.mensaje;
+    texto.dataset.x = String(evento.x);
+    texto.dataset.y = String(evento.y);
+    texto.style.visibility = 'hidden';
+    capa.appendChild(texto);
+    const ocupados = Array.from(capa.children).filter(t => t !== texto && t.zona).map(t => t.zona);
+    if (!posicionarTexto(texto, ocupados)) {
+        // En móviles estrechos, si no cabe otro texto, esperar al anterior.
+        texto.remove();
+        flotanteTimer = setTimeout(() => { flotanteTimer = null; procesarFlotantes(); }, 180);
+        return;
+    }
+    colaFlotantes.shift();
+    texto.style.visibility = '';
+    // Reiniciar animación después de medir y posicionar.
+    texto.style.animation = 'none';
+    void texto.offsetWidth;
+    texto.style.animation = '';
+    ultimoMensaje = performance.now();
+    setTimeout(() => {
+        texto.remove();
+        procesarFlotantes();
+        programarFinal();
+    }, DURACION_MENSAJE + 100);
+    if (colaFlotantes.length) procesarFlotantes();
+}
+
+function actualizarPosiciones() {
+    actualizarMira();
+    const ocupados = [];
+    for (const texto of Array.from(capa.children)) {
+        if (posicionarTexto(texto, ocupados)) ocupados.push(texto.zona);
+        // Si cambia bruscamente el tamaño, preservar la lectura en cola.
+        else {
+            colaFlotantes.unshift({ mensaje: texto.textContent,
+                x: Number(texto.dataset.x), y: Number(texto.dataset.y) });
+            texto.remove();
+        }
+    }
+    procesarFlotantes();
+}
+window.addEventListener('resize', actualizarPosiciones);
+if (typeof ResizeObserver !== 'undefined') {
+    const observador = new ResizeObserver(actualizarPosiciones);
+    observador.observe(canvas);
+    observador.observe(capa);
+}
+if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(actualizarMira).observe(canvas, {
+        attributes: true, attributeFilter: ['width', 'height']
+    });
+}
+document.addEventListener('fullscreenchange', actualizarMira);
+document.addEventListener('webkitfullscreenchange', actualizarMira);
+
+function programarFinal() {
+    if (!interfazLista || eliminacionesMision !== 5 || finalProgramado) return;
+    if (colaFlotantes.length || capa.children.length) return;
+    finalProgramado = true;
+    finalTimer = setTimeout(completarMision, 150);
+}
+
+// Cinemática del usuario: MP4 H.264/AAC sincronizado, en la misma carpeta.
+const finalCinematica = document.getElementById('finalCinematica');
+const finalInvitacion = document.getElementById('finalInvitacion');
+const finalVideo = document.getElementById('finalVideo');
+const finalVideoAviso = document.getElementById('finalVideoAviso');
+const finalVideoMensaje = document.getElementById('finalVideoMensaje');
+const finalSonido = document.getElementById('finalSonido');
+let finalIniciado = false, finalRevelado = false, finalCiclo = 0;
+let timerCinematica = null;
+function prepararVideoFinal() {
+    // El navegador decide cuánto precargar; nunca se reproduce antes de la victoria.
+    finalVideo.preload = 'auto';
+    if (finalVideo.networkState === 0) finalVideo.load();
+}
+function limpiarEsperaVideo() { clearTimeout(timerCinematica); timerCinematica = null; }
+function mostrarAvisoVideo(texto) {
+    if (!finalIniciado || finalRevelado) return;
+    limpiarEsperaVideo();
+    finalVideoMensaje.textContent = texto;
+    finalVideoAviso.hidden = false;
+    finalSonido.hidden = false;
+}
+function esperarVideo() {
+    limpiarEsperaVideo();
+    const ciclo = finalCiclo;
+    timerCinematica = setTimeout(() => {
+        if (ciclo !== finalCiclo || finalRevelado) return;
+        if (finalVideo.paused || finalVideo.readyState < 3) {
+            finalVideo.pause();
+            mostrarAvisoVideo('La transmisión tarda en cargar. Intenta reproducirla otra vez u omítela.');
+        }
+    }, 10000);
+}
+function intentarVideo() {
+    if (!finalIniciado || finalRevelado) return;
+    const ciclo = finalCiclo;
+    finalVideoAviso.hidden = true;
+    finalSonido.hidden = true;
+    finalVideo.muted = false;
+    finalVideo.volume = 1;
+    if (finalVideo.error) finalVideo.load();
+    esperarVideo();
+    try {
+        Promise.resolve(finalVideo.play()).catch(() => {
+            if (ciclo === finalCiclo && !finalRevelado) mostrarAvisoVideo('Pulsa para reproducir la transmisión con sonido.');
+        });
+    } catch (e) { mostrarAvisoVideo('Pulsa para reproducir la transmisión con sonido.'); }
+}
+function detenerMotorAlFinal() {
+    // Liberar entradas antes de pausar, para no dejar teclas del mando retenidas.
+    soltarJoystick(); soltarCamara();
+    window.dispatchEvent(new Event('blur'));
+    for (const tecla of Object.keys(KEYS)) send('keyup', tecla);
+    interfazLista = false;
+    if (document.pointerLockElement || document.webkitPointerLockElement) {
+        try { (document.exitPointerLock || document.webkitExitPointerLock).call(document); } catch (e) {}
+    }
+    // Los exports disponibles cambian según la compilación de Emscripten.
+    const m = window.Module || {};
+    try {
+        if (typeof m.pauseMainLoop === 'function') m.pauseMainLoop();
+        else if (typeof m._emscripten_pause_main_loop === 'function') m._emscripten_pause_main_loop();
+        else if (typeof window._emscripten_pause_main_loop === 'function') window._emscripten_pause_main_loop();
+        else if (window.Browser && window.Browser.mainLoop && typeof window.Browser.mainLoop.pause === 'function') window.Browser.mainLoop.pause();
+        else console.info('Pausa del motor no exportada; se oculta el juego y se bloquean las entradas.');
+    } catch (e) { console.warn('Pausa de motor:', e); }
+    try {
+        if (typeof m._SDL_PauseAudio === 'function') m._SDL_PauseAudio(1);
+        // Sólo los contextos de audio de SDL/OpenAL; el MP4 usa su propia pista.
+        const contextos = [window.SDL2 && window.SDL2.audioContext, window.SDL && window.SDL.audioContext,
+            window.AL && window.AL.currentContext && window.AL.currentContext.audioCtx];
+        for (const ctx of new Set(contextos)) if (ctx && typeof ctx.suspend === 'function') ctx.suspend().catch(() => {});
+    } catch (e) { console.warn('Silencio del motor:', e); }
+}
+async function revelarInvitacion() {
+    if (!finalIniciado || finalRevelado) return;
+    finalRevelado = true;
+    finalCiclo++;
+    limpiarEsperaVideo();
+    finalVideo.pause();
+    finalVideoAviso.hidden = true;
+    finalCinematica.classList.add('revelada');
+    finalCinematica.classList.remove('en-curso');
+    finalInvitacion.hidden = false;
+    finalSonido.hidden = true;
+    // Liberar el bloqueo antes de abandonar el documento del juego.
+    liberarOrientacion();
+    // No dejar una pantalla negra si el navegador tarda o rechaza salir.
+    const espera = ms => new Promise(resolve => setTimeout(resolve, ms));
+    try {
+        if (elementoFullscreen()) await Promise.race([salirFullscreen(), espera(700)]);
+    } catch (e) { console.info('Salida de pantalla completa:', e); }
+    await espera(280);
+    const enlace = document.getElementById('finalAbrir');
+    // Navegar en la misma pestaña: descarga el motor y conserva el HTML de la invitación independiente.
+    // El enlace manual queda disponible si la navegación no llega a completarse.
+    setTimeout(() => { enlace.hidden = false; }, 1800);
+    window.location.replace(enlace.href);
+}
+function lanzarCinematica() {
+    if (!finalIniciado) return;
+    ++finalCiclo;
+    limpiarEsperaVideo();
+    finalRevelado = false;
+    finalInvitacion.hidden = true;
+    finalCinematica.classList.remove('revelada');
+    finalCinematica.hidden = false;
+    finalCinematica.classList.add('en-curso');
+    try { finalVideo.currentTime = 0; } catch (e) {}
+    intentarVideo();
+}
+function comenzarCinematica() {
+    if (finalIniciado) return;
+    detenerMusicaFinal();
+    detenerMotorAlFinal();
+    finalIniciado = true;
+    wrap.classList.add('fin-mision');
+    pad.classList.add('hidden');
+    transmision.classList.remove('activa');
+    guiaMision.classList.remove('activa','nueva');
+    document.documentElement.style.touchAction = 'pan-y';
+    document.body.style.touchAction = 'pan-y';
+    lanzarCinematica();
+}
+// Bloquear sólo las entradas al motor después de la misión; permitir operar los botones finales.
+for (const tipo of ['keydown','keyup','keypress']) window.addEventListener(tipo, ev => {
+    if (finalIniciado) ev.stopImmediatePropagation();
+}, true);
+for (const tipo of ['mousedown','mouseup','mousemove','click','wheel','touchstart','touchend','touchmove']) {
+    finalCinematica.addEventListener(tipo, ev => ev.stopPropagation());
+}
+// El final depende del evento ended real, nunca de un cronómetro fijo.
+finalVideo.addEventListener('ended', revelarInvitacion);
+finalVideo.addEventListener('playing', () => {
+    limpiarEsperaVideo(); finalVideoAviso.hidden = true; finalSonido.hidden = true;
+});
+finalVideo.addEventListener('waiting', () => {
+    if (finalIniciado && !finalRevelado) esperarVideo();
+});
+finalVideo.addEventListener('error', () => {
+    mostrarAvisoVideo('No se pudo cargar la transmisión. Reintenta u omite la secuencia.');
+});
+finalVideo.addEventListener('pause', () => {
+    if (finalIniciado && !finalRevelado && !finalVideo.ended && finalVideoAviso.hidden) {
+        mostrarAvisoVideo('La transmisión está en pausa. Pulsa para continuar.');
+    }
+});
+document.getElementById('finalOmitir').addEventListener('click', revelarInvitacion);
+finalSonido.addEventListener('click', intentarVideo);
+
+function completarMision() {
+    mira.classList.remove('activa');
+    estadoMision.textContent = 'MISIÓN COMPLETADA';
+    transmision.classList.add('completa');
+    console.log('SECRETO DESBLOQUEADO');
+    comenzarCinematica();
+}
+
+// El canvas no debe entrar solo en pantalla completa: ocultaría los mensajes.
+function elementoFullscreen() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function salirFullscreen() {
+    const salir = document.exitFullscreen || document.webkitExitFullscreen;
+    if (salir) return Promise.resolve(salir.call(document));
+    return Promise.resolve();
+}
+// No se aplica ningún giro CSS: la pantalla se gira mediante la API nativa.
+// Si el navegador no permite bloquearla, el jugador puede girarla manualmente.
+let permitirBloqueo = false;
+let resolverOrientacion = null;
+const avisoOrientacion = document.getElementById('avisoOrientacion');
+const tituloOrientacion = document.getElementById('tituloOrientacion');
+const textoOrientacion = document.getElementById('textoOrientacion');
+const consejoOrientacion = document.getElementById('consejoOrientacion');
+const continuarOrientacion = document.getElementById('continuarOrientacion');
+const modoHorizontal = window.matchMedia('(orientation: landscape)');
+function desbloquearPantalla() {
+    try {
+        const orientacion = window.screen.orientation;
+        if (orientacion && typeof orientacion.unlock === 'function') orientacion.unlock();
+    } catch (e) { console.info('Desbloqueo de orientación no disponible:', e); }
+}
+function liberarOrientacion() {
+    permitirBloqueo = false;
+    desbloquearPantalla();
+}
+async function intentarBloqueoHorizontal() {
+    if (!permitirBloqueo) return false;
+    const orientacion = window.screen.orientation;
+    if (!orientacion || typeof orientacion.lock !== 'function') return false;
+    let timer;
+    try {
+        const bloqueo = Promise.resolve(orientacion.lock('landscape')).then(() => {
+            // Si se completó tarde, respetar la decisión de continuar en vertical.
+            if (!permitirBloqueo) { desbloquearPantalla(); return false; }
+            return true;
+        }, () => false);
+        return await Promise.race([bloqueo, new Promise(resolve => {
+            timer = setTimeout(() => resolve(false), 1800);
+        })]);
+    } catch (e) { return false; }
+    finally { clearTimeout(timer); }
+}
+function actualizarAvisoOrientacion() {
+    if (!resolverOrientacion) return;
+    const horizontal = modoHorizontal.matches;
+    tituloOrientacion.textContent = horizontal ? 'PANTALLA PREPARADA' : 'GIRA TU DISPOSITIVO';
+    textoOrientacion.textContent = horizontal
+        ? 'Ya puedes disfrutar de una mejor visión del escenario.'
+        : 'Coloca tu celular en posición horizontal para jugar con mayor comodidad.';
+    consejoOrientacion.textContent = horizontal
+        ? 'Recuerda aumentar el brillo de tu pantalla.'
+        : 'Activa la rotación automática si es necesario y aumenta el brillo.';
+    continuarOrientacion.textContent = horizontal ? 'INICIAR MISIÓN' : 'CONTINUAR EN VERTICAL';
+}
+function cerrarAvisoOrientacion() {
+    boot.classList.remove('orientando');
+    continuarOrientacion.disabled = true;
+    continuarOrientacion.hidden = true;
+}
+continuarOrientacion.addEventListener('click', () => {
+    if (!resolverOrientacion) return;
+    const resolver = resolverOrientacion;
+    resolverOrientacion = null;
+    if (!modoHorizontal.matches) liberarOrientacion();
+    cerrarAvisoOrientacion();
+    resolver();
+});
+if (modoHorizontal.addEventListener) modoHorizontal.addEventListener('change', actualizarAvisoOrientacion);
+else if (modoHorizontal.addListener) modoHorizontal.addListener(actualizarAvisoOrientacion);
+window.addEventListener('resize', actualizarAvisoOrientacion);
+async function prepararOrientacionMovil() {
+    if (!wrap.classList.contains('modo-tactil')) return;
+    permitirBloqueo = true;
+    boot.classList.add('orientando');
+    tituloOrientacion.textContent = 'AJUSTANDO PANTALLA';
+    textoOrientacion.textContent = 'Intentando activar el modo horizontal…';
+    consejoOrientacion.textContent = 'Recuerda aumentar el brillo de tu pantalla.';
+    continuarOrientacion.disabled = true;
+    continuarOrientacion.hidden = true;
+    // Pedir fullscreen directamente desde el clic de inicio, antes de esperar.
+    try {
+        const entrar = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+        if (!elementoFullscreen() && entrar) await entrar.call(wrap);
+    } catch (e) { console.info('Pantalla completa no disponible:', e); }
+    const bloqueada = await intentarBloqueoHorizontal();
+    // Algunos navegadores aplican el nuevo tamaño un poco después del lock.
+    if (bloqueada && !modoHorizontal.matches) {
+        for (let i = 0; i < 12 && !modoHorizontal.matches; i++) await esperar(75);
+    }
+    if (modoHorizontal.matches) { cerrarAvisoOrientacion(); return; }
+    await new Promise(resolve => {
+        resolverOrientacion = resolve;
+        continuarOrientacion.disabled = false;
+        continuarOrientacion.hidden = false;
+        actualizarAvisoOrientacion();
+    });
+}
+async function alternarFullscreen() {
+    try {
+        if (elementoFullscreen()) {
+            await salirFullscreen();
+        } else {
+            const entrar = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+            if (entrar) {
+                await entrar.call(wrap);
+                if (permitirBloqueo && wrap.classList.contains('modo-tactil')) await intentarBloqueoHorizontal();
+            } else console.info('Pantalla completa no disponible; se conserva el modo web.');
+        }
+    } catch (e) { console.warn('Pantalla completa:', e); }
+    canvas.focus();
+}
+function cambioFullscreen() {
+    const actual = elementoFullscreen();
+    if (actual && !actual.contains(capa)) {
+        salirFullscreen().catch(console.warn);
+    }
+    fullscreenBtn.setAttribute('aria-label', actual === wrap ? 'Salir de pantalla completa' : 'Pantalla completa');
+    requestAnimationFrame(actualizarPosiciones);
+}
+fullscreenBtn.addEventListener('click', alternarFullscreen);
+document.addEventListener('fullscreenchange', cambioFullscreen);
+document.addEventListener('webkitfullscreenchange', cambioFullscreen);
+// Usar F o Alt+Enter para el contenedor web, en vez del fullscreen de SDL.
+window.addEventListener('keydown', function (e) {
+    if (modalMusica.open || !interfazLista || e.repeat) return;
+    // ABRIR del mando táctil también envía Space desde el canvas.
+    if (e.code === 'Space' && misionActiva && eliminacionesMision === 0 && !intentoPrimeraPuerta) {
+        intentoPrimeraPuerta = true;
+        actualizarGuia();
+    }
+    if (e.code === 'KeyF' || (e.altKey && e.code === 'Enter')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        alternarFullscreen();
+    }
+}, true);
+// Algunas versiones de SDL/Emscripten solicitan fullscreen sobre el canvas.
+// Redirigir esas peticiones al contenedor sin cambiar el motor compilado.
+if (typeof canvas.requestFullscreen === 'function' && typeof wrap.requestFullscreen === 'function') {
+    canvas.requestFullscreen = function (opciones) { return wrap.requestFullscreen(opciones); };
+}
+if (typeof canvas.webkitRequestFullscreen === 'function' && typeof wrap.webkitRequestFullscreen === 'function') {
+    canvas.webkitRequestFullscreen = function () { return wrap.webkitRequestFullscreen(); };
+}
+
+
+async function prepararJugador() {
+    await esperar(1500);
+
+    // Activar invulnerabilidad
+    await escribirTruco('iddqd');
+    await esperar(300);
+
+    // Obtener armas, munición y armadura
+    await escribirTruco('idfa');
+    await esperar(1000);
+
+    // Equipar la escopeta
+    send('keydown', 'Digit3');
+    await esperar(250);
+    send('keyup', 'Digit3');
+
+    await esperar(1000);
+
+    console.log('Jugador preparado para la misión');
+}
+
+
+  function bindHold(el, name) {
+    let dedo = null;
+    let teclaAbajo = false;
+    let inicio = 0;
+    let timer = null;
+    function soltarTecla() {
+      clearTimeout(timer); timer = null;
+      if (teclaAbajo) { teclaAbajo = false; send('keyup', name); }
+      el.classList.remove('on');
+    }
+    function release(ev) {
+      if (ev && (dedo === null || ev.pointerId !== dedo)) return;
+      const previo = dedo;
+      dedo = null;
+      if (ev && ev.cancelable) ev.preventDefault();
+      if (ev) ev.stopPropagation();
+      if (previo !== null && el.hasPointerCapture(previo)) {
+        try { el.releasePointerCapture(previo); } catch (e) {}
+      }
+      clearTimeout(timer);
+      // Un toque breve debe durar lo suficiente para que DOOM lea la tecla.
+      const espera = ev && ev.type === 'pointerup' ? Math.max(0, 110 - (performance.now() - inicio)) : 0;
+      if (espera > 0) timer = setTimeout(soltarTecla, espera);
+      else soltarTecla();
+    }
+    el.addEventListener('pointerdown', function (ev) {
+      if (!interfazLista || dedo !== null || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      ev.preventDefault(); ev.stopPropagation();
+      if (teclaAbajo) soltarTecla();
+      dedo = ev.pointerId;
+      el.setPointerCapture(dedo);
+      inicio = performance.now();
+      teclaAbajo = true;
+      el.classList.add('on'); send('keydown', name);
+    });
+    for (const tipo of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(tipo, release);
+    window.addEventListener('blur', () => release(null));
+    window.addEventListener('orientationchange', () => release(null));
+    document.addEventListener('fullscreenchange', () => release(null));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) release(null); });
+  }
+
+  var btns = document.querySelectorAll('.btn[data-key]');
+  for (var i = 0; i < btns.length; i++) {
+    bindHold(btns[i], btns[i].getAttribute('data-key'));
+  }
+
+  // El mando virtual reutiliza exactamente las teclas que el motor ya acepta.
+  const joystick = document.getElementById('joystick');
+  const palanca = document.getElementById('palanca');
+  const modoTactil = window.matchMedia('(pointer: coarse)');
+  const toqueEstrecho = window.matchMedia('(max-width: 900px) and (any-pointer: coarse)');
+  let dedoJoystick = null;
+  let teclasJoystick = new Set();
+  function aplicarTeclasJoystick(nuevas) {
+      for (const tecla of teclasJoystick) {
+          if (!nuevas.has(tecla)) send('keyup', tecla);
+      }
+      for (const tecla of nuevas) {
+          if (!teclasJoystick.has(tecla)) send('keydown', tecla);
+      }
+      teclasJoystick = nuevas;
+  }
+  function soltarJoystick() {
+      const dedo = dedoJoystick;
+      dedoJoystick = null;
+      aplicarTeclasJoystick(new Set());
+      joystick.classList.remove('activo');
+      palanca.style.transform = 'translate(-50%, -50%)';
+      if (dedo !== null && joystick.hasPointerCapture(dedo)) {
+          try { joystick.releasePointerCapture(dedo); } catch (e) {}
+      }
+  }
+  function moverJoystick(ev) {
+      const rect = joystick.getBoundingClientRect();
+      const radio = rect.width * .30;
+      if (!radio) return;
+      const dx = ev.clientX - rect.left - rect.width / 2;
+      const dy = ev.clientY - rect.top - rect.height / 2;
+      const distancia = Math.hypot(dx, dy);
+      const factor = distancia > radio ? radio / distancia : 1;
+      const x = dx * factor, y = dy * factor;
+      palanca.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+      const nuevas = new Set();
+      // Ocho sectores de 45 grados: un movimiento horizontal no activa
+      // avance por una pequeña desviación del dedo. Zona muerta central.
+      if (distancia >= radio * .25) {
+          const sector = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
+          const direcciones = [
+              ['KeyD'], ['KeyD','KeyS'], ['KeyS'],
+              ['KeyA','KeyS'], ['KeyA'],
+              ['KeyA','KeyW'], ['KeyW'], ['KeyD','KeyW']
+          ];
+          for (const tecla of direcciones[sector]) nuevas.add(tecla);
+      }
+      aplicarTeclasJoystick(nuevas);
+  }
+  joystick.addEventListener('pointerdown', ev => {
+      if (!interfazLista || dedoJoystick !== null || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      ev.preventDefault(); ev.stopPropagation();
+      dedoJoystick = ev.pointerId;
+      joystick.setPointerCapture(ev.pointerId);
+      joystick.classList.add('activo');
+      moverJoystick(ev);
+  });
+  joystick.addEventListener('pointermove', ev => {
+      if (ev.pointerId !== dedoJoystick) return;
+      ev.preventDefault(); ev.stopPropagation(); moverJoystick(ev);
+  });
+  for (const tipo of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      joystick.addEventListener(tipo, ev => {
+          if (ev.pointerId !== dedoJoystick) return;
+          if (ev.cancelable) ev.preventDefault();
+          ev.stopPropagation(); soltarJoystick();
+      });
+  }
+  window.addEventListener('blur', soltarJoystick);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) soltarJoystick(); });
+  window.addEventListener('orientationchange', soltarJoystick);
+  document.addEventListener('fullscreenchange', soltarJoystick);
+  // Dos modos de controlar la vista: mantener GIRAR o arrastrar sobre el juego.
+  // Cada gesto controla una sola dirección y libera su tecla al terminar.
+  const controlCamara = document.getElementById('controlCamara');
+  const zonaCamara = document.getElementById('zonaCamara');
+  let dedoCamara = null, origenCamara = 0, superficieCamara = null, teclaCamara = null;
+  let timerCamara = null;
+  function aplicarCamara(tecla) {
+      if (tecla === teclaCamara) return;
+      if (teclaCamara) send('keyup', teclaCamara);
+      teclaCamara = tecla;
+      if (teclaCamara) send('keydown', teclaCamara);
+  }
+  function soltarCamara() {
+      clearTimeout(timerCamara); timerCamara = null;
+      const dedo = dedoCamara, superficie = superficieCamara;
+      dedoCamara = null; superficieCamara = null;
+      aplicarCamara(null);
+      controlCamara.classList.remove('activo');
+      if (superficie && dedo !== null && superficie.hasPointerCapture(dedo)) {
+          try { superficie.releasePointerCapture(dedo); } catch (e) {}
+      }
+  }
+  function moverCamara(ev) {
+      if (ev.pointerId !== dedoCamara) return;
+      ev.preventDefault(); ev.stopPropagation();
+      const dx = ev.clientX - origenCamara;
+      if (superficieCamara === controlCamara) {
+          aplicarCamara(Math.abs(dx) < 10 ? null : dx < 0 ? 'KeyO' : 'KeyP');
+      } else if (Math.abs(dx) >= 7) {
+          origenCamara = ev.clientX;
+          aplicarCamara(dx < 0 ? 'KeyO' : 'KeyP');
+      } else { return; }
+      // En el escenario, detener el giro si se deja de arrastrar.
+      // En el mando, mantener la dirección hasta soltar el dedo.
+      clearTimeout(timerCamara);
+      if (superficieCamara === zonaCamara) timerCamara = setTimeout(() => aplicarCamara(null), 130);
+  }
+  for (const superficie of [controlCamara, zonaCamara]) {
+      superficie.addEventListener('pointerdown', ev => {
+          if (!interfazLista || dedoCamara !== null || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+          ev.preventDefault(); ev.stopPropagation();
+          dedoCamara = ev.pointerId; superficieCamara = superficie;
+          const r = superficie.getBoundingClientRect();
+          origenCamara = superficie === controlCamara ? r.left + r.width / 2 : ev.clientX;
+          superficie.setPointerCapture(dedoCamara);
+          controlCamara.classList.add('activo');
+          moverCamara(ev);
+      });
+      superficie.addEventListener('pointermove', moverCamara);
+      for (const tipo of ['pointerup','pointercancel','lostpointercapture']) {
+          superficie.addEventListener(tipo, ev => {
+              if (ev.pointerId !== dedoCamara) return;
+              if (ev.cancelable) ev.preventDefault();
+              ev.stopPropagation(); soltarCamara();
+          });
+      }
+  }
+  window.addEventListener('blur', soltarCamara);
+  window.addEventListener('orientationchange', soltarCamara);
+  document.addEventListener('fullscreenchange', soltarCamara);
+  document.addEventListener('webkitfullscreenchange', soltarCamara);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) soltarCamara(); });
+  // Selector informativo: no modifica el dispositivo ni las teclas del motor.
+  const selectorGuia = document.getElementById('selectorGuia');
+  const guiaMovil = document.getElementById('bootGuideGrid');
+  const guiaPC = document.getElementById('bootGuidePC');
+  let preferenciaGuia = null;
+  function mostrarGuia(tipo) {
+      guiaMovil.hidden = tipo !== 'movil';
+      guiaPC.hidden = tipo !== 'pc';
+      for (const boton of selectorGuia.querySelectorAll('button[data-guia]')) {
+          boton.setAttribute('aria-pressed', String(boton.dataset.guia === tipo));
+      }
+  }
+  for (const boton of selectorGuia.querySelectorAll('button[data-guia]')) {
+      boton.addEventListener('click', () => {
+          preferenciaGuia = boton.dataset.guia;
+          mostrarGuia(preferenciaGuia);
+      });
+  }
+  function ajustarModoControl() {
+      const tactil = modoTactil.matches || toqueEstrecho.matches;
+      if (!tactil) { soltarJoystick(); soltarCamara(); }
+      wrap.classList.toggle('modo-tactil', tactil);
+      mostrarGuia(preferenciaGuia || (tactil ? 'movil' : 'pc'));
+      actualizarGuia();
+  }
+  for (const consulta of [modoTactil, toqueEstrecho]) {
+      if (consulta.addEventListener) consulta.addEventListener('change', ajustarModoControl);
+      else if (consulta.addListener) consulta.addListener(ajustarModoControl);
+  }
+  ajustarModoControl();
+
+  // Normalizar las teclas del motor antes de arrancar. El archivo original
+  // usa W/S, O/P, ESPACIO para disparar y E para abrir (scancodes DOS).
+  // No modificar el default.cfg que existe en el servidor.
+  function configurarMandos() {
+      const fs = window.Module.FS;
+      const tactil = wrap.classList.contains('modo-tactil');
+      const ajustes = {
+          key_up: 17, key_down: 31, key_left: 24, key_right: 25,
+          key_strafeleft: 30, key_straferight: 32,
+          key_fire: 29, key_use: 57,
+          use_mouse: tactil ? 0 : 1,
+          use_joystick: 0, grabmouse: 0, fullscreen: 0, screenblocks: 10
+      };
+      const original = fs.readFile('/default.cfg', { encoding: 'utf8' });
+      const lineas = original.split(/\r?\n/).filter(linea => {
+          const m = linea.match(/^\s*(\S+)/);
+          return !m || !Object.prototype.hasOwnProperty.call(ajustes, m[1]);
+      });
+      for (const [clave, valor] of Object.entries(ajustes)) {
+          lineas.push(clave + ' ' + valor);
+      }
+      fs.writeFile('/mision.cfg', lineas.join('\n') + '\n');
+      console.info('[controles] Configuración de misión:', ajustes);
+  }
+
+  // SDL escucha también eventos táctiles y puede convertirlos en ratón.
+  // Los toques de juego pertenecen exclusivamente al mando virtual.
+  // Dejar intactos los botones de inicio y pantalla completa.
+  for (const tipo of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+      window.addEventListener(tipo, ev => {
+          if (!started || !wrap.classList.contains('modo-tactil')) return;
+          if (!(ev.target instanceof Element)) return;
+          if (ev.target.closest('#boot, #fullscreenBtn, #musicaJuegoBtn, #finalCinematica, #modalMusica')) return;
+          if (!wrap.contains(ev.target)) return;
+          if (ev.cancelable) ev.preventDefault();
+          ev.stopImmediatePropagation();
+      }, {capture: true, passive: false});
+  }
+
+  // ---- emscripten module ----------------------------------------------
+  // Mirrors the upstream launcher's known-good sequence: never auto-run main,
+  // preload the data files as run-dependencies, then callMain() explicitly.
+  var PRELOAD = ['doom1.wad', 'default.cfg'];
+  var started = false;
+
+  window.Module = {
+    canvas: canvas,
+    noInitialRun: true,
+    noExitRuntime: true,
+
+    
+   
+    print: function (t) {
+        const mensaje = String(t);
+        // Buscar en toda la salida: no exigir que el evento sea el primer texto.
+        const patron = /INVITACION_KILL:(\d+):(\d+)/g;
+        let evento;
+        let encontrado = false;
+        while ((evento = patron.exec(mensaje)) !== null) {
+            encontrado = true;
+            registrarEliminacion(Number(evento[1]), Number(evento[2]));
+        }
+        if (!encontrado) {
+            if (mensaje.includes('INVITACION_KILL:')) {
+                console.warn('Evento sin coordenadas; verifica que el motor WASM sea el nuevo.', mensaje);
+            }
+            log(mensaje);
+        }
+    },
+
+    printErr: function (t) { err(String(t)); },
+    setStatus: function (t) { if (t) { info('[status] ' + t); } },
+
+    monitorRunDependencies: function (left) {
+      info('[deps] remaining: ' + left);
+    },
+
+    preRun: function () {
+      try { window.Module.FS.mkdir('/savefiles'); } catch (e) { /* already exists */ }
+      PRELOAD.forEach(function (f) {
+        info('[preload] ' + f);
+        // parent "" + canOwn=true is what this build expects.
+        window.Module.FS.createPreloadedFile('', f, f, true, true);
+      });
+    },
+
+    onRuntimeInitialized: function () {
+      info('[runtime] initialized');
+      try {
+        var found = window.Module.FS.readdir('/').join(' ');
+        info('[fs] /: ' + found);
+      } catch (e) { err('[fs] readdir failed: ' + e); }
+      bootBtn.disabled = false;
+      bootBtn.textContent = 'ACEPTO EL DESAFÍO';
+    },
+
+    onExit: function (status) {
+      err('[exit] status ' + status);
+    }
+  };
+
+  bootBtn.addEventListener('click', async function () {
+    if (started || modalMusica.open) { return; }
+    started = true;
+    entrarMusicaJuego();
+    prepararVideoFinal();
+    bootBtn.disabled = true;
+    bootBtn.textContent = 'INICIANDO…';
+    info('[main] callMain');
+
+    // Single-player only. The upstream launcher also passes -servername /
+    // -autojoin for its WebSockets multiplayer; those make the client look for
+    // a game server, which is not wanted here.
+    var args = [
+      '-iwad', 'doom1.wad',
+      '-window',
+      '-nogui',
+      '-nomusic',
+      '-warp', '1', '1',
+      '-skill', '3',
+      '-config', '/mision.cfg',
+      '-savedir', '/savefiles'
+    ];
+
+    try {
+      await prepararOrientacionMovil();
+      canvas.focus();
+      boot.classList.add('preparando');
+      bootBtn.textContent = 'PREPARANDO MISIÓN...';
+
+      document.getElementById('bootHint').textContent =
+          'Equipando armamento y activando protección...';
+
+      // Activar el contador antes del motor para no descartar el primer evento.
+      iniciarContadorMision();
+      // Iniciar el motor con las teclas sincronizadas con el mando.
+      configurarMandos();
+      callMain(args);
+      info('[main] returned');
+
+      // Esperar a que termine la configuración
+      await prepararJugador();
+
+      // Mostrar el videojuego
+      boot.classList.remove('preparando');
+      boot.classList.add('hidden');
+      pad.classList.remove('hidden');
+      iniciarTransmision();
+
+      if (!modalMusica.open) canvas.focus();
+
+    } catch (e) {
+      liberarOrientacion();
+      cerrarAvisoOrientacion();
+      err('[main] threw: ' + (e && e.message ? e.message : e));
+      bootBtn.disabled = false;
+      bootBtn.textContent = 'REINTENTAR';
+      boot.classList.remove('preparando');
+      misionActiva = false;
+      interfazLista = false;
+      started = false;
+      restaurarMusicaInicio();
+    }
+  });
+
+  info('[boot] loading engine…');
+  var s = document.createElement('script');
+  s.src = 'websockets-doom.js';
+  s.onerror = function () { err('[boot] failed to load websockets-doom.js'); };
+  document.body.appendChild(s);
+})();
+</script>
+
+</body>
+</html>
