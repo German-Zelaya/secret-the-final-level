@@ -17,6 +17,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Special+Elite&family=Share+Tech+Mono&display=swap" />
+<script>
+// Detectar el regreso antes de mostrar la pantalla inicial.
+try {
+  if (localStorage.getItem('secret_the_final_level_mision_completada_v1') === 'si') {
+    document.documentElement.classList.add('mision-desbloqueada');
+  }
+} catch (e) { /* El juego sigue disponible si el almacenamiento está bloqueado. */ }
+</script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -743,6 +751,40 @@
 #modalMusica #mmEstado {color:#ffb980;font-size:12px;margin:8px 0 0;}
 #modalMusica #mmEstado:empty {display:none;}
 @media (max-height:500px) and (orientation:landscape) {#modalMusica .mm-contenido {padding:12px 18px;}#modalMusica .mm-icono {display:none;}#modalMusica h2{font-size:25px;margin:7px 0;}#modalMusica p{font-size:13px;margin-bottom:7px;}#modalMusica .mm-acciones{grid-template-columns:1fr 1fr;margin-top:10px;}#modalMusica button{min-height:38px;}#modalMusica .mm-nota{margin-top:8px;}}
+
+/* Pantalla de regreso: sólo para quienes ya desbloquearon la invitación. */
+#regresoMision[hidden] { display:none !important; }
+.mision-desbloqueada #boot > :not(.decorTerror):not(#bootTitle):not(#regresoMision) { display:none !important; }
+.mision-desbloqueada #boot { padding:clamp(20px,5vh,45px) 16px; }
+.mision-desbloqueada, .mision-desbloqueada body { touch-action:pan-y; }
+#regresoMision {
+  position:relative; width:min(520px,94vw); margin:26px auto 0; padding:clamp(18px,4vw,28px);
+  background:linear-gradient(155deg,rgba(47,12,7,.96),rgba(10,5,3,.98));
+  border:1px solid #85442a; box-shadow:0 0 0 4px #130705,0 0 0 5px #582319,0 0 34px #ad281833;
+  text-align:center; touch-action:pan-y;
+}
+#regresoMision::before,#regresoMision::after {content:'';position:absolute;width:16px;height:16px;pointer-events:none;}
+#regresoMision::before {left:-2px;top:-2px;border-left:2px solid #ffc46b;border-top:2px solid #ffc46b;}
+#regresoMision::after {right:-2px;bottom:-2px;border-right:2px solid #ffc46b;border-bottom:2px solid #ffc46b;}
+#regresoMision .regresoEtiqueta {margin:0;color:#eaa16d;font:12px/1.4 var(--f-terminal);letter-spacing:.16em;}
+#regresoMision .regresoSello {display:block;width:54px;height:54px;margin:14px auto 10px;color:#a5d781;filter:drop-shadow(0 0 9px #6eaa4755);}
+#regresoMision h2 {margin:0;color:var(--oro);font:400 clamp(25px,7vw,39px)/1.12 var(--f-titulo);letter-spacing:.055em;text-shadow:0 2px #260805,0 0 18px #e75d2338;}
+#regresoMision .regresoTexto {margin:12px 0 18px;color:#e3d1bc;font:15px/1.5 system-ui,sans-serif;}
+#regresoMision .regresoAcciones {display:grid;gap:12px;}
+#regresoMision .regresoAcciones a,#regresoMision .regresoAcciones button {display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:11px 12px;border:1px solid #825138;border-radius:2px;color:#fff1dc;font:400 18px/1.2 var(--f-titulo);letter-spacing:.09em;text-decoration:none;cursor:pointer;touch-action:manipulation;}
+#regresoMision #regresoVer {background:linear-gradient(#b52b17,#701108);border-color:#ff7545;box-shadow:inset 0 1px #ffa47766,0 0 18px #c5301a33;}
+#regresoMision #regresoJugar {background:#1b100c;color:#e5c5a5;}
+#regresoMision .regresoAcciones :hover {filter:brightness(1.16);}
+#regresoMision .regresoAcciones :focus-visible {outline:2px solid #ffd369;outline-offset:3px;}
+#regresoMision .regresoEstado {margin:16px 0 0;color:#a5d781;font:12px/1.4 var(--f-terminal);letter-spacing:.09em;}
+@media(max-height:500px) and (orientation:landscape) {
+  #regresoMision {margin-top:14px;padding:12px 18px;}
+  #regresoMision .regresoSello {width:32px;height:32px;margin:5px auto;}
+  #regresoMision .regresoTexto {font-size:13px;margin:7px 0 10px;}
+  #regresoMision .regresoAcciones {grid-template-columns:1fr 1fr;gap:8px;}
+  #regresoMision .regresoAcciones a,#regresoMision .regresoAcciones button {min-height:40px;font-size:16px;}
+  #regresoMision .regresoEstado {margin-top:9px;}
+}
 </style>
 </head>
 <body>
@@ -787,6 +829,17 @@
         <span class="tituloDoom" data-text="SECRET" aria-hidden="true">SECRET</span>
         <span class="tituloSub" aria-hidden="true">THE FINAL LEVEL</span>
       </div>
+      <section id="regresoMision" hidden aria-labelledby="regresoTitulo">
+        <p class="regresoEtiqueta">EXPEDIENTE CLASIFICADO // ARCHIVO RECUPERADO</p>
+        <svg class="regresoSello" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 3 42 10v13c0 11-8 18-18 22C14 41 6 34 6 23V10Z"/><path d="m15 24 6 6 12-13"/></svg>
+        <h2 id="regresoTitulo">MISIÓN COMPLETADA</h2>
+        <p class="regresoTexto">Soldado, tu misión ya ha sido cumplida. El secreto permanece desbloqueado.</p>
+        <div class="regresoAcciones">
+          <a id="regresoVer" href="invitacion.html">VER INVITACIÓN</a>
+          <button id="regresoJugar" type="button">VOLVER A JUGAR</button>
+        </div>
+        <p class="regresoEstado">ESTADO DE LA MISIÓN: COMPLETADA</p>
+      </section>
       <div id="bootSignal">TRANSMISIÓN CLASIFICADA</div>
       <button id="musicaInicioBtn" class="musicaControl" type="button" aria-pressed="false">♪ ACTIVAR MÚSICA</button>
       <div id="bootHint">No todos están preparados para descubrir la verdad.</div>
@@ -899,7 +952,27 @@
 <script>
 (function () {
   'use strict';
+  const claveMision = 'secret_the_final_level_mision_completada_v1';
+  const regreso = document.getElementById('regresoMision');
+  let experienciaIniciada = false;
 
+  function iniciarExperiencia() {
+    if (experienciaIniciada) return;
+    experienciaIniciada = true;
+    regreso.hidden = true;
+    document.documentElement.classList.remove('mision-desbloqueada');
+    iniciarJuegoOriginal();
+  }
+
+  if (document.documentElement.classList.contains('mision-desbloqueada')) {
+    // En el regreso no inicializamos el motor ni abrimos el modal de audio del juego.
+    regreso.hidden = false;
+    document.getElementById('regresoJugar').addEventListener('click', iniciarExperiencia, { once: true });
+  } else {
+    iniciarExperiencia();
+  }
+
+  function iniciarJuegoOriginal() {
   var canvas = document.getElementById('canvas');
   var boot = document.getElementById('boot');
   var bootBtn = document.getElementById('bootBtn');
@@ -1471,6 +1544,10 @@ function detenerMotorAlFinal() {
 async function revelarInvitacion() {
     if (!finalIniciado || finalRevelado) return;
     finalRevelado = true;
+    // Sólo una misión realmente completada habilita el acceso futuro.
+    if (eliminacionesMision === 5) {
+        try { localStorage.setItem(claveMision, 'si'); } catch (e) { /* No impedir la invitación. */ }
+    }
     finalCiclo++;
     limpiarEsperaVideo();
     finalVideo.pause();
@@ -2107,6 +2184,7 @@ async function prepararJugador() {
   s.src = 'websockets-doom.js';
   s.onerror = function () { err('[boot] failed to load websockets-doom.js'); };
   document.body.appendChild(s);
+  }
 })();
 </script>
 
